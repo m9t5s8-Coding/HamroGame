@@ -1,0 +1,31 @@
+{
+	"speaker": "Tally marks",
+	"start": [
+		{
+			"go": "a"
+		}
+	],
+	"nodes": {
+		"a": {
+			"text": "Lines scratched low on the wall, at a child's height. Somebody was practising their counting on the way down.",
+			"choices": [
+				{
+					"text": "Look closer.",
+					"go": "b"
+				},
+				{
+					"text": "Leave it."
+				}
+			]
+		},
+		"b": {
+			"text": "Higher up, a larger hand has added one word: \"Good.\"",
+			"do": "event:tally",
+			"choices": [
+				{
+					"text": "Remember it."
+				}
+			]
+		}
+	}
+}

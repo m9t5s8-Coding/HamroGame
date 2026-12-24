@@ -1,0 +1,31 @@
+{
+	"speaker": "Drowned schoolroom",
+	"start": [
+		{
+			"go": "a"
+		}
+	],
+	"nodes": {
+		"a": {
+			"text": "Six small desks, in a row. A slate still says: when the big bell stops, count to one hundred, then come up.",
+			"choices": [
+				{
+					"text": "Look closer.",
+					"go": "b"
+				},
+				{
+					"text": "Leave it."
+				}
+			]
+		},
+		"b": {
+			"text": "There are tally marks beside it. They go well past one hundred. The last few are in an adult's hand, and beneath them: \"All six out. I counted.\"",
+			"do": "event:testimony:schoolroom;find:school",
+			"choices": [
+				{
+					"text": "Remember it."
+				}
+			]
+		}
+	}
+}

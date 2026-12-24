@@ -21,6 +21,8 @@ var flags: Dictionary[StringName, bool] = {}
 var hour := 8.0
 ## Where to appear in the next region.
 var entry: StringName = &"village"
+## Times Ondru was rung back on this visit. Not saved.
+var rings_back := 0
 
 
 func _ready() -> void:
@@ -38,6 +40,7 @@ func reset() -> void:
 	flags.clear()
 	hour = 8.0
 	entry = &"village"
+	rings_back = 0
 	changed.emit()
 
 
@@ -137,6 +140,12 @@ func set_flag(flag: StringName) -> void:
 
 func has_flag(flag: StringName) -> bool:
 	return flags.get(flag, false)
+
+
+func clear_flags(prefix: String) -> void:
+	for flag: StringName in flags.keys():
+		if flag.begins_with(prefix):
+			flags.erase(flag)
 
 
 func count_flags(prefix: String) -> int:

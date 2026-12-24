@@ -2,8 +2,9 @@
 
 Anime-style 3D action RPG in Godot 4.7. Design documents: [GameDesign/](GameDesign/README.md).
 
-**Current stage: Phase 3** — the valley of Dhunvale and the village of Tolli, with a story of five quests
-and one side quest, day and night, rain, enemy camps, and the gate to the boss Ondru.
+**Current stage: Phase 4** — the valley of Dhunvale with its story, and the first full dungeon, Cistern of the
+First Bell: bells that move water, a raft, currents, a three-pool puzzle, a secret room, checkpoints, the
+Verdigris Warden, the Sluice Twins and the complete three-phase fight with Ondru.
 The game saves by itself at quest steps, when resting and when passing through gates.
 
 ## Controls
@@ -26,7 +27,7 @@ Testing keys: 1 spawn enemy, 2 slow motion, 3 no damage, 4 show hit areas, 5 ref
 | Play | `godot --path .` |
 | Edit | `godot -e --path .` |
 | Test | `./tests/run.sh` |
-| Screenshots | `godot --path . res://tests/screenshot_tour.tscn -- /absolute/folder` (add `boss` or `valley` for other places) |
+| Screenshots | `godot --path . res://tests/screenshot_tour.tscn -- /absolute/folder` (add `boss`, `valley` or `dungeon` for other places) |
 
 ## Where to tune the feel
 

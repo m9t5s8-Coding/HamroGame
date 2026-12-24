@@ -7,6 +7,7 @@ signal state_changed(state: State)
 
 enum State { MOVE, DASH, ATTACK, GUARD, SKILL, DRINK, HURT, DEAD, TALK }
 
+const GLIDE_FALL := 2.4
 const HURT_TIME := 0.28
 const HURT_GRACE := 0.5
 const LOOM_KEY := &"loom_step"
@@ -25,6 +26,10 @@ var flasks := 0
 var tone := Tone.Type.TIDE
 var combo_step := 0
 var god_mode := false
+## Set by places: the Kite-cloak only finds wind on Kite Hill for now.
+var can_glide := false
+## Deep water makes jumps lower.
+var jump_scale := 1.0
 var is_sprinting := false
 ## The next skill costs no Breath. Granted by a Clear Moment.
 var free_skill := false
@@ -207,7 +212,7 @@ func _move(delta: float) -> void:
 		if ToneField.find_at(global_position, Tone.Type.GALE):
 			lift = tuning.gale_jump_scale
 			Sfx.play(&"wind", global_position)
-		velocity.y = sqrt(2.0 * tuning.gravity * tuning.jump_height * lift)
+		velocity.y = sqrt(2.0 * tuning.gravity * tuning.jump_height * jump_scale * lift)
 		Sfx.play(&"jump", global_position, -8.0)
 	elif is_on_floor():
 		if _try_skills():
@@ -680,6 +685,12 @@ func _apply_gravity(delta: float) -> void:
 		return
 	var pull := tuning.gravity * (tuning.fall_gravity_scale if velocity.y < 0.0 else 1.0)
 	velocity.y = maxf(velocity.y - pull * delta, -30.0)
+	if is_gliding():
+		velocity.y = maxf(velocity.y, -GLIDE_FALL)
+
+
+func is_gliding() -> bool:
+	return can_glide and state == State.MOVE and velocity.y < 0.0 and not is_on_floor() and Input.is_action_pressed(&"jump")
 
 
 func _after_move() -> void:

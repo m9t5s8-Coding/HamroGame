@@ -99,7 +99,47 @@
 		"next": "water",
 		"steps": [
 			{
-				"text": "Release the one who is tolling inside the gate.",
+				"text": "Go down into the cistern. Strike the bell you find.",
+				"event": "d01:hall_bell",
+				"at": [
+					-20,
+					-134
+				]
+			},
+			{
+				"text": "Keep going down. Something is guarding the way.",
+				"event": "d01:guard",
+				"at": [
+					-20,
+					-134
+				]
+			},
+			{
+				"text": "Three bells, three pools. Float the statue across to its niche.",
+				"event": "d01:puzzle",
+				"at": [
+					-20,
+					-134
+				]
+			},
+			{
+				"text": "Defeat the Verdigris Warden.",
+				"event": "d01:warden",
+				"at": [
+					-20,
+					-134
+				]
+			},
+			{
+				"text": "Defeat the twins, Rill and Silt.",
+				"event": "d01:twins",
+				"at": [
+					-20,
+					-134
+				]
+			},
+			{
+				"text": "Release Ondru.",
 				"event": "ondru_released",
 				"at": [
 					-20,

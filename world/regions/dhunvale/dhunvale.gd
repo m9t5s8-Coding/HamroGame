@@ -54,6 +54,7 @@ func _physics_process(_delta: float) -> void:
 	if not _reached.has("source") and _flat_distance(ValleyShape.GATE) < 13.0:
 		_reached["source"] = true
 		EventBus.happened.emit("reach:source")
+	player.can_glide = GameState.has_flag(&"kite_cloak") and _flat_distance(ValleyShape.KITE_HILL) < 62.0
 	_kite.rotation.z = 0.35 + sin(Time.get_ticks_msec() * 0.004) * 0.12
 
 
@@ -79,13 +80,11 @@ func _build_people() -> void:
 
 func _build_places() -> void:
 	gate = Stillgate.new()
-	gate.destination = "res://world/regions/ondru_chamber.tscn"
+	gate.destination = "res://dungeons/d01_cistern/first_bell_dungeon.tscn"
 	gate.open_prompt = "Strike the gate"
 	gate.position = ValleyShape.ground(ValleyShape.GATE.x, ValleyShape.GATE.y)
 	add_child(gate)
-	gate.entered.connect(func() -> void:
-		EventBus.happened.emit("enter_gate")
-		travel(gate.destination, &"gate"))
+	gate.entered.connect(func() -> void: EventBus.dialogue_requested.emit(FirstBellGoals.panel()))
 	for data in CAMPS:
 		var camp := EnemyCamp.new()
 		camp.id = data[0]
@@ -164,7 +163,19 @@ func quest_target() -> Variant:
 	return null
 
 
+func _enter_gate() -> void:
+	EventBus.happened.emit("enter_gate")
+	# A finished dungeon starts afresh; an unfinished one resumes at its last Echo Bell.
+	if GameState.has_flag(&"kite_cloak"):
+		GameState.clear_flags("d01:")
+		GameState.rings_back = 0
+	travel(gate.destination, &"gate")
+
+
 func _on_dialogue_action(action: String) -> void:
+	if action == "gate:enter":
+		_enter_gate()
+		return
 	if action.begins_with("rest:"):
 		_rest(float(action.trim_prefix("rest:")))
 	elif action == "refill":

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://actors/enemies/enemy_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Verdigris Warden"
+health = 400.0
+composure = 150.0
+opening_time = 4.0
+notice_range = 20.0
+xp_share = 0.1
+material_id = &"verdigris_plate"
+material_chance = 1.0

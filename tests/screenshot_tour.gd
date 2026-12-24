@@ -13,6 +13,8 @@ func _ready() -> void:
 		_out = args[0]
 	if args.size() > 1 and args[1] == "boss":
 		await _boss()
+	elif args.size() > 1 and args[1] == "dungeon":
+		await _dungeon()
 	elif args.size() > 1 and args[1] == "valley":
 		await _valley()
 	else:
@@ -88,6 +90,29 @@ func _cistern() -> void:
 	(arena.get_node(^"UI/Character") as CharacterScreen)._set_open(false)
 
 
+func _dungeon() -> void:
+	var cistern := _open("res://dungeons/d01_cistern/first_bell_dungeon.tscn") as FirstBellDungeon
+	var player := cistern.player
+	var rig := cistern.camera_rig
+	cistern.hud._show_help = false
+	player.god_mode = true
+	await _wait(1.0)
+	for shot: Array in [["50_stair", 0.0, 16.05, 0.0, 0.0, -0.35], ["51_hall_low", 0.0, 12.05, -23.0, 0.0, -0.45], ["52_school", -16.5, 6.05, -35.5, 0.9, -0.25],
+			["53_hall_high", 2.0, 12.05, -22.5, 0.1, -0.35], ["54_guard", 0.0, 12.05, -59.0, 0.0, -0.3], ["55_gallery", 6.0, 12.05, -86.0, -PI * 0.5, -0.25],
+			["56_pools", 41.0, 8.05, -65.5, PI, -0.5], ["57_warden", 44.0, 8.05, -33.5, PI, -0.25], ["58_twins", 44.0, 4.05, 9.0, PI, -0.25], ["59_door", 27.0, 4.05, 18.0, PI * 0.5, -0.2]]:
+		if shot[0] == "53_hall_high":
+			cistern.hall_water.set_level(1, true)
+		if shot[0] == "55_gallery":
+			cistern.surge.time = Surge.REST + Surge.WARNING - 0.8
+		player.place_at(Vector3(shot[1], shot[2], shot[3]), shot[4])
+		rig.yaw = shot[4]
+		rig.pitch = shot[5]
+		rig.global_position = player.global_position
+		await _wait(1.0 if shot[0] < "57" else 1.8)
+		await _shot(shot[0])
+		print(shot[0], "  ", Engine.get_frames_per_second(), " fps")
+
+
 func _valley() -> void:
 	var valley := _open("res://world/regions/dhunvale/dhunvale.tscn") as Dhunvale
 	var player := valley.player
@@ -156,6 +181,16 @@ func _boss() -> void:
 	ondru.composure.damage(500.0)
 	await _wait(0.9)
 	await _shot("26_open")
+	ondru.health.damage(ondru.health.maximum * 0.5)
+	ondru.hurtbox.receive(player.make_hit(0.1, 0.0))
+	await _wait(2.5)
+	ondru.health.damage(ondru.health.maximum * 0.3)
+	ondru.hurtbox.receive(player.make_hit(0.1, 0.0))
+	player.global_position = Vector3(0, 0.05, 7)
+	ondru.global_position = Vector3(0, 0.05, -2)
+	ondru._begin_throw()
+	await _wait(1.0)
+	await _shot("26b_throw")
 	var bell := get_tree().get_first_node_in_group(&"bells") as Node3D
 	player.global_position = bell.global_position * 0.85
 	var last := Time.get_ticks_usec()

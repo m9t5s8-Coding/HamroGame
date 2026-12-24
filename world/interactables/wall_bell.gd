@@ -5,11 +5,11 @@ extends Node3D
 
 signal rung(bell: WallBell)
 
-const SETTLE_TIME := 9.0
 const BRONZE := Color("d79a4e")
 const DULL := Color("6d6a5e")
 
 @export var pitch := 1.0
+@export var settle_time := 9.0
 
 ## True while striking this bell would answer the boss.
 var is_calling := false
@@ -50,7 +50,7 @@ func _ring() -> void:
 	if not is_ready():
 		Sfx.play(&"clang", global_position, -6.0, 0.6)
 		return
-	_settle = SETTLE_TIME
+	_settle = settle_time
 	Sfx.play(&"bell", global_position, 5.0, pitch)
 	rung.emit(self)
 	is_calling = false

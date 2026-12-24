@@ -31,6 +31,17 @@ func _ready() -> void:
 	_sheet.material_override = material
 	_sheet.position = Vector3(0, 1.9, 0)
 	add_child(_sheet)
+	# Solid, so the camera stops in front of the arch instead of inside it.
+	var body := StaticBody3D.new()
+	body.collision_layer = 1
+	body.collision_mask = 0
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(3.8, 4.8, 0.8)
+	shape.shape = box
+	shape.position.y = 2.4
+	body.add_child(shape)
+	add_child(body)
 	_use = Interactable.new()
 	_use.interacted.connect(_on_used)
 	add_child(_use)

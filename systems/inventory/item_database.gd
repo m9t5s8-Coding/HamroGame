@@ -8,6 +8,8 @@ const ITEMS: Array[ItemData] = [
 	preload("res://data/items/reed_knot.tres"),
 	preload("res://data/items/copper_ring.tres"),
 	preload("res://data/items/clapper_charm.tres"),
+	preload("res://data/items/verdigris_plate.tres"),
+	preload("res://data/items/school_chalk.tres"),
 ]
 
 

@@ -5,6 +5,7 @@ extends Node
 
 const ARENA := "res://world/regions/grey_cistern.tscn"
 const VALLEY := "res://world/regions/dhunvale/dhunvale.tscn"
+const DUNGEON := "res://dungeons/d01_cistern/first_bell_dungeon.tscn"
 const CHAMBER := "res://world/regions/ondru_chamber.tscn"
 
 var _failed := 0
@@ -24,7 +25,7 @@ func _ready() -> void:
 	print("[%s]" % group)
 	if group == "rules":
 		_test_rules()
-	elif not await _open_arena({"boss": CHAMBER, "valley": VALLEY, "story": VALLEY, "walk": VALLEY}.get(group, ARENA)):
+	elif not await _open_arena({"boss": CHAMBER, "valley": VALLEY, "story": VALLEY, "walk": VALLEY, "dungeon": DUNGEON, "elites": DUNGEON, "ondru": CHAMBER}.get(group, ARENA)):
 		check("arena loads", false)
 	else:
 		match group:
@@ -38,6 +39,9 @@ func _ready() -> void:
 			"valley": await _test_valley()
 			"walk": await _test_walk()
 			"story": await _test_story()
+			"dungeon": await _test_dungeon()
+			"elites": await _test_elites()
+			"ondru": await _test_ondru_phases()
 			_: check("known group", false, group)
 	print("\n%d passed, %d failed" % [_passed, _failed])
 	get_tree().quit(1 if _failed else 0)
@@ -423,7 +427,7 @@ func _test_boss() -> void:
 	ondru.hurtbox.receive(_player.make_hit(1.0, 0.0))
 	check("he changes phase at 60%", ondru.phase == 2, ondru.phase)
 	ondru.hurtbox.receive(_player.make_hit(999.0, 0.0))
-	await get_tree().create_timer(2.5).timeout
+	await get_tree().create_timer(5.0).timeout
 	check("he is released, not removed", is_instance_valid(ondru) and ondru.state == Ondru.State.REST)
 	check("victory is recorded", GameState.has_flag(&"ondru_released") and GameState.items.has(&"clapper_charm"))
 	check("the way back opens", chamber.gate.is_open)
@@ -583,6 +587,17 @@ func _test_valley() -> void:
 	await _frames(900)
 	check("children go in at night, quest givers stay out", not valley.villagers["kesh"].visible and mira.visible and valley.villagers["jorun"].visible)
 
+	_player.global_position = Vector3(120, 60, -15)
+	_player.velocity = Vector3.ZERO
+	GameState.set_flag(&"kite_cloak")
+	Input.action_press(&"jump")
+	await _frames(40)
+	check("the Kite-cloak glides on Kite Hill", near(_player.velocity.y, -Player.GLIDE_FALL, 0.1), _player.velocity.y)
+	Input.action_release(&"jump")
+	await _frames(20)
+	check("and stops when jump is let go", _player.velocity.y < -6.0, _player.velocity.y)
+	_player.place_at(ValleyShape.ground(3.5, 6.5) + Vector3.UP * 0.1)
+
 	var stone: HummingStone = valley.find_children("*", "Node3D", true, false).filter(func(n: Node) -> bool: return n is HummingStone)[0]
 	var stamina := _player.max_stamina()
 	stone.strike(2)
@@ -603,6 +618,249 @@ func _test_walk() -> void:
 		bed.append(Vector2(point.x, point.y))
 	bed.resize(bed.size() - 1)
 	check("the dry canal can be walked", await _run_path(_arena, bed), _player.global_position)
+
+
+func _walk_to(points: Array, limit := 500) -> bool:
+	Input.action_press(&"move_forward")
+	var reached := true
+	for point: Vector2 in points:
+		reached = false
+		for frame in limit:
+			var offset := point - Vector2(_player.global_position.x, _player.global_position.z)
+			if offset.length() < 0.8:
+				reached = true
+				break
+			_arena.camera_rig.yaw = atan2(-offset.x, -offset.y)
+			await get_tree().physics_frame
+		if not reached:
+			break
+	Input.action_release(&"move_forward")
+	await _frames(6)
+	return reached
+
+
+func _ring(bell: WallBell) -> void:
+	bell._settle = 0.0
+	bell._ring()
+
+
+func _win(fight: Encounter) -> void:
+	for i in 900:
+		await get_tree().physics_frame
+		for foe: Enemy in fight.foes.duplicate():
+			foe.hurtbox.receive(_player.make_hit(9999.0, 0.0))
+		if fight.is_won():
+			return
+
+
+## Plays the dungeon from the stair to Ondru's door, on foot.
+func _test_dungeon() -> void:
+	var cistern := _arena as FirstBellDungeon
+	_player.god_mode = true
+	check("the stair leads down to the hall", await _walk_to([Vector2(0, -10), Vector2(0, -22)]) and near(_player.global_position.y, 12.0, 0.1), _player.global_position)
+	# Low water: down the ramp to the schoolroom and back up.
+	check("the schoolroom can be reached at low water", await _walk_to([Vector2(11.5, -25), Vector2(11.5, -42), Vector2(7, -42.3), Vector2(-6, -42), Vector2(-11, -35), Vector2(-18, -34.4), Vector2(-20.6, -32.4)]), _player.global_position)
+	await _frames(5)
+	check("and its slate read", _player.nearby != null and _player.nearby.prompt == "Read the slate")
+	EventBus.dialogue_action.emit("find:school")
+	check("finding it is a goal with a reward", GameState.has_flag(&"goal:d01_school") and GameState.items.has(&"school_chalk"))
+	check("you can climb out again", await _walk_to([Vector2(-18, -34.6), Vector2(-11, -35), Vector2(-6, -42), Vector2(7, -42.3), Vector2(11.5, -42), Vector2(11.5, -25), Vector2(4, -24)]) and near(_player.global_position.y, 12.0, 0.1), _player.global_position)
+
+	_player.global_position = Vector3(0, 6.3, -29)
+	var wall_bells := get_tree().get_nodes_in_group(&"bells")
+	_ring(wall_bells[0])
+	await _frames(300)
+	check("rising water returns a player from the bottom", _player.global_position.y > 11.5, _player.global_position)
+	check("and lifts the raft level with the ledge", near(cistern.hall_raft.top(), 12.0, 0.3), cistern.hall_raft.top())
+	# Jump across: ledge, raft, far ledge.
+	_player.global_position = Vector3(0, 12.05, -23)
+	cistern.camera_rig.yaw = 0.0
+	Input.action_press(&"move_forward")
+	for i in 260:
+		await get_tree().physics_frame
+		var z := _player.global_position.z
+		if (z < -26.3 and z > -27.0) or (z < -39.2 and z > -40.0):
+			Input.action_press(&"jump")
+		else:
+			Input.action_release(&"jump")
+		if z < -45.0:
+			break
+	Input.action_release(&"jump")
+	Input.action_release(&"move_forward")
+	check("the raft can be crossed by jumping", _player.global_position.z < -43.0 and near(_player.global_position.y, 12.0, 0.2), _player.global_position)
+
+	var guard := cistern.encounters["guard"]
+	check("the way on is shut", not guard.exits[0].is_open)
+	check("the guard room is walkable", await _walk_to([Vector2(0, -48), Vector2(0, -60)]))
+	await _frames(5)
+	check("enemies arrive", guard.running and guard.foes.size() == 2, guard.foes.size())
+	await _win(guard)
+	await _frames(90)
+	check("two waves, then the door opens", guard.is_won() and guard.exits[0].is_open)
+	check("the first Echo Bell wakes", await _walk_to([Vector2(0, -78)]) and cistern.bells[0].is_awake())
+
+	# The gallery: standing still loses ground, sheltering does not.
+	_player.global_position = Vector3(16, 12.05, -86)
+	cistern.surge.time = Surge.REST + Surge.WARNING
+	await _frames(60)
+	check("the current pushes you back", _player.global_position.x < 12.0, _player.global_position.x)
+	_player.global_position = Vector3(17.6, 12.05, -88.6)
+	cistern.surge.time = Surge.REST + Surge.WARNING
+	await _frames(100)
+	check("a pillar shelters you", near(_player.global_position.x, 17.6, 0.3), _player.global_position.x)
+	var crossed := true
+	for stop: Vector2 in [Vector2(10.5, -83.8), Vector2(17.5, -88.2), Vector2(24.5, -83.8), Vector2(31.5, -88.2), Vector2(42, -86)]:
+		if stop.x < 11.0:
+			_player.global_position = Vector3(10.5, 12.05, -83.8)
+			continue
+		cistern.surge.time = Surge.REST + Surge.WARNING + Surge.RUSH - 0.02
+		var middle := (Vector2(_player.global_position.x, _player.global_position.z) + stop) * 0.5
+		crossed = crossed and await _walk_to([Vector2(middle.x - 3.0, -86), Vector2(middle.x + 2.0, -86), stop], 150) and cistern.surge.time < Surge.REST + Surge.WARNING
+	check("each pillar can be reached between surges", crossed, "%s at %.1f s" % [_player.global_position, cistern.surge.time])
+
+	check("the ramp leads to the three pools", await _walk_to([Vector2(44, -84), Vector2(44, -64)]) and near(_player.global_position.y, 8.0, 0.1), _player.global_position)
+	_player.global_position = Vector3(37, 5.0, -55)
+	await _frames(5)
+	check("falling into a pool returns you", _player.global_position.y > 7.5, _player.global_position)
+	check("the pools start unsolved", not cistern._puzzle_door.is_open)
+	for index: int in [0, 0, 2, 2]:
+		cistern.ring_pit(index)
+		await _frames(170)
+	check("matching levels carries the statue home", cistern.statue_at == 3 and GameState.has_flag(&"d01:puzzle"), cistern.statue_at)
+	check("and opens the door", cistern._puzzle_door.is_open)
+	await _frames(80)
+	check("the path leads between the pools", await _walk_to([Vector2(40.5, -60), Vector2(40.5, -50), Vector2(44, -48), Vector2(44, -40)]) and cistern.bells[1].is_awake(), _player.global_position)
+	check("on to the Warden", await _walk_to([Vector2(44, -30)]))
+	await _win(cistern.encounters["warden"])
+	await _frames(90)
+	check("down to the Twins", await _walk_to([Vector2(44, -15), Vector2(44, 2), Vector2(44, 9)]) and near(_player.global_position.y, 4.0, 0.1), _player.global_position)
+	await _win(cistern.encounters["twins"])
+	await _frames(90)
+	check("and to Ondru's door", await _walk_to([Vector2(36, 18), Vector2(26, 18), Vector2(20, 18)]) and _player.nearby != null, _player.global_position)
+	check("which starts from the last Echo Bell", cistern.bells[3].is_awake())
+	cistern._place_player()
+	check("where a defeat would return you", _player.global_position.distance_to(cistern.bells[3].global_position) < 2.0)
+
+
+func _test_elites() -> void:
+	var cistern := _arena as FirstBellDungeon
+	_player.place_at(Vector3(36, 8.05, -30))
+	var warden := cistern.spawn_enemy(Vector3(36, 8.1, -33), FirstBellDungeon.WARDEN) as VerdigrisWarden
+	await _frames(5)
+	warden.set_physics_process(false)
+	warden.hurtbox.receive(_player.make_hit(1.0, 0.0))
+	var dry := 1.0 - warden.health.ratio()
+	warden.soak(5.0)
+	warden.hurtbox.receive(_player.make_hit(1.0, 0.0))
+	var wet := 1.0 - warden.health.ratio() - dry
+	check("wet armour gives way", wet > dry * 2.5, "%.3f dry, %.3f wet" % [dry, wet])
+	warden.wet_time = 0.0
+	warden.set_physics_process(true)
+	await _until_hurt(300)
+	check("the Warden's sweep connects up close", _player.health.ratio() < 1.0)
+	_player.revive()
+	_player._grace = 0.0
+	_player.place_at(Vector3(36, 8.05, -20))
+	warden.global_position = Vector3(36, 8.1, -27)
+	warden._slam_wait = 0.0
+	warden._set_state(VerdigrisWarden.State.WALK)
+	var leapt := false
+	for i in 240:
+		await get_tree().physics_frame
+		leapt = leapt or warden.state == VerdigrisWarden.State.LEAP
+		if _player.health.ratio() < 1.0:
+			break
+	check("and leaps at a distant player", leapt and _player.health.ratio() < 1.0, _player.health.ratio())
+	_player.god_mode = true
+	var count := get_tree().get_nodes_in_group(&"enemies").size()
+	warden.health.damage(warden.health.current - warden.health.maximum * 0.4)
+	for i in 400:
+		await get_tree().physics_frame
+		if get_tree().get_nodes_in_group(&"enemies").size() > count:
+			break
+	check("it calls for help once", get_tree().get_nodes_in_group(&"enemies").size() == count + 2)
+	for enemy: Enemy in get_tree().get_nodes_in_group(&"enemies"):
+		enemy.free()
+
+	_player.place_at(Vector3(44, 4.05, 9))
+	await _frames(10)
+	var fight := cistern.encounters["twins"]
+	check("both Twins appear and the room seals", fight.foes.size() == 2 and not fight.entrances[0].is_open)
+	var rill := fight.foes[0] as SluiceTwin
+	var silt := fight.foes[1] as SluiceTwin
+	check("low water favours Silt", silt.is_strong() and not rill.is_strong())
+	_ring(get_tree().get_nodes_in_group(&"bells").back())
+	await _frames(80)
+	check("high water favours Rill", rill.is_strong() and not silt.is_strong(), cistern.twin_water.pool.depth)
+	rill.hurtbox.receive(_player.make_hit(2.0, 0.0))
+	silt.hurtbox.receive(_player.make_hit(2.0, 0.0))
+	check("only the other one can be hurt", 1.0 - silt.health.ratio() > (1.0 - rill.health.ratio()) * 5.0)
+	check("water is still shallow enough to fight in", _player.global_position.y > 3.9 and _player.global_position.z > 5.0)
+
+
+func _test_ondru_phases() -> void:
+	var chamber := _arena as OndruChamber
+	var ondru := chamber.ondru
+	chamber.begin()
+	await _frames(150)
+	var measure := func(move: Callable, at: Vector3, frames: int) -> float:
+		_player.revive()
+		_player.global_position = at
+		_player._grace = 0.0
+		ondru.global_position = Vector3(0, 0.05, 0)
+		move.call()
+		for i in frames:
+			await get_tree().physics_frame
+			if _player.health.ratio() < 1.0:
+				break
+		return 1.0 - _player.health.ratio()
+	var lost: float = await measure.call(ondru._begin_slam, Vector3(0, 0.05, 4), 100)
+	check("the slam costs about 36%", near(lost, 0.36, 0.05), lost)
+	lost = await measure.call(ondru._begin_slam, Vector3(0, 0.05, 8.5), 100)
+	check("and can be outrun", lost == 0.0, lost)
+	ondru.health.damage(ondru.health.maximum * 0.42)
+	ondru.hurtbox.receive(_player.make_hit(0.1, 0.0))
+	await _frames(150)
+	check("phase two raises the water", ondru.phase == 2 and near(chamber._pool.depth, 0.75, 0.05), chamber._pool.depth)
+	lost = await measure.call(ondru._begin_undertow, Vector3(0, 0.05, 7), 230)
+	check("the undertow drags in a player who stands still", lost > 0.15, lost)
+	_player.revive()
+	_player._grace = 0.0
+	_player.global_position = Vector3(0, 0.05, 7)
+	ondru.global_position = Vector3(0, 0.05, 0)
+	chamber.camera_rig.yaw = PI
+	Input.action_press(&"move_forward")
+	ondru._begin_undertow()
+	await _frames(195)
+	Input.action_release(&"move_forward")
+	check("but running out escapes it", _player.health.ratio() == 1.0, _player.health.ratio())
+	ondru.health.damage(ondru.health.maximum * 0.36)
+	ondru.hurtbox.receive(_player.make_hit(0.1, 0.0))
+	check("phase three drops the great bell", ondru.phase == 3 and ondru._great_bell.visible, ondru.phase)
+	lost = await measure.call(ondru._begin_throw, Vector3(0, 0.05, 9), 100)
+	check("the thrown bell hits where it was marked", near(lost, 0.31, 0.05), lost)
+	ondru._begin_slam()
+	ondru._begin_throw()
+	check("a new attack keeps its own warning", is_instance_valid(ondru._disc))
+	_player.place_at(chamber.gate.global_position * Vector3(1, 0, 1) + Vector3(-0.4, 0.05, -7.0))
+	_player.god_mode = true
+	chamber.camera_rig.yaw = 0.0
+	chamber.camera_rig.pitch = -0.3
+	await _frames(90)
+	check("the camera stays out of the gate", chamber.gate.global_position.z - chamber.camera_rig.camera.global_position.z > 0.5, chamber.camera_rig.camera.global_position)
+	var seen := {}
+	_player.global_position = Vector3(0, 0.05, 6)
+	for i in 3000:
+		await get_tree().physics_frame
+		seen[ondru.state] = true
+	check("he uses every move in phase three", [Ondru.State.TOLL, Ondru.State.THROW, Ondru.State.UNDERTOW].all(func(s: int) -> bool: return seen.has(s)), seen.keys())
+	for i in 3:
+		chamber._on_rung_back()
+	ondru.hurtbox.receive(_player.make_hit(9999.0, 0.0))
+	await get_tree().create_timer(5.5).timeout
+	var box := chamber.get_node(^"UI/Dialogue") as DialogueBox
+	check("the results list the goals", box.is_open and box._text.text.contains("[done]  Ring Ondru back"), box._text.text)
+	check("the Kite-cloak is given", GameState.has_flag(&"kite_cloak"))
 
 
 func _run_path(valley: Arena, path: Array) -> bool:
@@ -667,8 +925,15 @@ func _test_story() -> void:
 	_say(valley, "besa", [0])
 	check("the song is whole", Quests.is_done("last_line") and GameState.items.has(&"reed_knot"))
 
+	valley.gate.entered.emit()
+	await _frames(2)
+	var panel := valley.get_node(^"UI/Dialogue") as DialogueBox
+	check("the gate shows its panel first", panel.is_open and panel._text.text.contains("[    ]  Find the drowned"), panel._text.text)
+	panel.choose(1)
 	EventBus.happened.emit("enter_gate")
 	check("no water in the canal yet", WaterPool.at(Vector3(-15, 10.6, 5)) == null)
+	for step: String in ["hall_bell", "guard", "puzzle", "warden", "twins"]:
+		EventBus.happened.emit("d01:" + step)
 	GameState.set_flag(&"ondru_released")
 	EventBus.happened.emit("ondru_released")
 	await _frames(3)

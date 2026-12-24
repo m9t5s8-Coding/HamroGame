@@ -1,11 +1,13 @@
 class_name Ondru
 extends Enemy
-## The Drowned Bellringer. First version: Toll, Clapper Sweep and the "ring back" Read.
-## Undertow, rising water and the falling bell from the design come later.
+## The Drowned Bellringer. Below 60% the water rises and he can drag it round him;
+## below 25% the great bell falls and he throws it. Ring a wall bell as he tolls to stagger him.
 
 signal released
+signal phase_changed(phase: int)
+signal rung_back
 
-enum State { WAIT, INTRO, WALK, TOLL, SWEEP, RECOVER, RUNG, OPEN, REST }
+enum State { WAIT, INTRO, WALK, TOLL, SWEEP, RECOVER, RUNG, OPEN, REST, SLAM, UNDERTOW, THROW }
 
 const STONE := Color("587580")
 const DARK_STONE := Color("3f5661")
@@ -31,6 +33,21 @@ const PHASES: Array[float] = [0.6, 0.25]
 @export var sweep_warning := 0.95
 @export var sweep_multiplier := 2.9
 
+@export_group("Sluice Slam")
+@export var slam_radius := 6.6
+@export var slam_warning := 1.35
+@export var slam_multiplier := 3.0
+
+@export_group("Undertow")
+@export var undertow_time := 3.2
+@export var undertow_pull := 4.4
+@export var undertow_radius := 4.6
+
+@export_group("Great Bell")
+@export var throw_radius := 3.4
+@export var throw_warning := 1.25
+@export var throw_multiplier := 2.6
+
 var state := State.WAIT
 var state_time := 0.0
 var phase := 1
@@ -39,6 +56,9 @@ var _tolls_struck := 0
 var _think_wait := 1.0
 var _recover_time := 1.0
 var _swept_last := false
+var _moves := 0
+var _landing := Vector3.ZERO
+var _great_bell: Node3D
 var _swept := false
 var _hips: Node3D
 var _torso: Node3D
@@ -110,10 +130,7 @@ func _think(delta: float) -> void:
 			_think_wait -= delta
 			if _think_wait > 0.0:
 				return
-			if distance < sweep_range - 0.4 and not _swept_last:
-				_begin_sweep()
-			else:
-				_begin_toll()
+			_choose(distance)
 		State.TOLL:
 			if _tolls_struck < phase and state_time >= _strike_time(_tolls_struck):
 				_tolls_struck += 1
@@ -128,6 +145,31 @@ func _think(delta: float) -> void:
 			_disc.set_progress(state_time / sweep_warning)
 			if state_time >= sweep_warning:
 				_sweep(offset)
+		State.SLAM:
+			_disc.move_to(global_position)
+			_disc.set_progress(state_time / slam_warning)
+			if state_time >= slam_warning:
+				_blast(global_position, slam_radius, slam_multiplier)
+				_recover(2.0)
+		State.UNDERTOW:
+			_drag_player(offset, delta)
+			var left := undertow_time - state_time
+			if left < 1.1 and not is_instance_valid(_disc):
+				_warn(global_position, undertow_radius)
+			if is_instance_valid(_disc):
+				_disc.set_progress(1.0 - left / 1.1)
+			if left <= 0.0:
+				_blast(global_position, undertow_radius, slam_multiplier * 0.8)
+				_recover(1.6)
+		State.THROW:
+			if state_time < throw_warning - 0.35:
+				_landing = _target.global_position
+			_disc.move_to(_landing)
+			_disc.set_progress(state_time / throw_warning)
+			if state_time >= throw_warning:
+				_blast(_landing, throw_radius, throw_multiplier)
+				Sfx.play(&"toll", _landing, 5.0, 1.5)
+				_recover(1.5)
 		State.RECOVER:
 			if state_time >= _recover_time:
 				_think_wait = 1.1 - 0.2 * phase
@@ -136,6 +178,63 @@ func _think(delta: float) -> void:
 			if state_time >= 1.7:
 				_think_wait = 0.4
 				_set_state(State.WALK)
+
+
+## Rotates through what each phase allows, so nothing comes three times running.
+func _choose(distance: float) -> void:
+	_moves += 1
+	if phase == 3 and _moves % 3 == 0:
+		_begin_throw()
+	elif phase >= 2 and _moves % 4 == 1:
+		_begin_undertow()
+	elif distance < sweep_range - 0.4 and not _swept_last:
+		_begin_sweep()
+	elif distance < slam_radius and _moves % 2 == 0:
+		_begin_slam()
+	else:
+		_begin_toll()
+
+
+func _begin_slam() -> void:
+	_swept_last = false
+	_set_state(State.SLAM)
+	_warn(global_position, slam_radius)
+	Sfx.play(&"tell_heavy", global_position, 4.0, 0.55)
+
+
+func _begin_undertow() -> void:
+	_swept_last = false
+	Sfx.play(&"wind", global_position, 6.0, 0.5)
+	EventBus.notice.emit("The water pulls you in. Run from him")
+	_set_state(State.UNDERTOW)
+
+
+func _begin_throw() -> void:
+	_swept_last = false
+	_landing = _target.global_position
+	_set_state(State.THROW)
+	_warn(_landing, throw_radius)
+	Sfx.play(&"tell_heavy", global_position, 4.0, 0.8)
+
+
+## The water turns round him. It carries the player in and sideways, never faster than a run.
+func _drag_player(offset: Vector3, delta: float) -> void:
+	if not _target_alive() or offset.length() < 1.8 or offset.length() > 16.0:
+		return
+	var inward := -offset.normalized()
+	var flow := (inward + inward.rotated(Vector3.UP, 1.4) * 0.8).normalized() * undertow_pull
+	_target.move_and_collide(flow * delta)
+
+
+func _blast(at: Vector3, radius: float, multiplier: float) -> void:
+	_clear_warning()
+	var offset := _target.global_position - at
+	offset.y = 0.0
+	if offset.length() < radius:
+		_target.hurtbox.receive(_make_hit(multiplier, offset.normalized() * 12.0, true))
+	Burst.spawn(get_parent(), at + Vector3.UP * 0.5, Color("bfeaff"), 46, 11.0, 0.16)
+	Sfx.play(&"splash", at, 7.0, 0.55)
+	GameFeel.shake(0.6)
 
 
 func _begin_toll() -> void:
@@ -156,9 +255,9 @@ func _toll() -> void:
 func _begin_sweep() -> void:
 	_swept_last = true
 	_swept = false
+	_set_state(State.SWEEP)
 	_warn(global_position, sweep_range, sweep_half_angle)
 	Sfx.play(&"clang", global_position, 2.0, 0.4)
-	_set_state(State.SWEEP)
 
 
 func _sweep(offset: Vector3) -> void:
@@ -178,6 +277,7 @@ func _on_bell_rung(_bell: WallBell) -> void:
 	for wave: Shockwave in get_tree().get_nodes_in_group(&"shockwaves"):
 		wave.cancel()
 	EventBus.notice.emit("Rung back!")
+	rung_back.emit()
 	GameFeel.hit_stop(0.14)
 	GameFeel.shake(0.7)
 	Burst.spawn(get_parent(), global_position + Vector3.UP * 4.0, Color("ffd98a"), 40, 9.0, 0.14)
@@ -191,7 +291,7 @@ func _recover(seconds: float) -> void:
 
 
 func _set_state(next: State) -> void:
-	if state == State.SWEEP:
+	if state in [State.SWEEP, State.SLAM, State.UNDERTOW, State.THROW]:
 		_clear_warning()
 	state = next
 	state_time = 0.0
@@ -201,7 +301,9 @@ func _react(_hit: HitInfo) -> void:
 	_rock = 0.6
 	if phase <= PHASES.size() and health.ratio() <= PHASES[phase - 1]:
 		phase += 1
-		EventBus.notice.emit("Two tolls now" if phase == 2 else "Three tolls now")
+		EventBus.notice.emit("The water rises. Two tolls now" if phase == 2 else "The great bell falls. Three tolls now")
+		_great_bell.visible = phase == 3
+		phase_changed.emit(phase)
 
 
 func _on_opened() -> void:
@@ -215,6 +317,23 @@ func _on_closed() -> void:
 	if state == State.OPEN:
 		_think_wait = 0.3
 		_set_state(State.WALK)
+
+
+## Held overhead, thrown in an arc at the marked circle, then hauled back.
+func _move_great_bell() -> void:
+	if not _great_bell.visible:
+		return
+	var held := global_position + Vector3.UP * 6.0
+	var at := held
+	if state == State.THROW:
+		var t := clampf((state_time - throw_warning + 0.5) / 0.5, 0.0, 1.0)
+		at = held.lerp(_landing, t) + Vector3.UP * sin(t * PI) * 2.0
+	elif state == State.RECOVER and _moves % 3 == 0 and state_time < _recover_time:
+		at = _landing.lerp(held, smoothstep(0.5, 1.0, state_time / _recover_time))
+	elif state in [State.OPEN, State.REST]:
+		at = global_position + _forward() * 3.2
+	_great_bell.global_position = _great_bell.global_position.lerp(at, 0.5)
+	_great_bell.global_rotation = Vector3(0.12 * sin(Time.get_ticks_msec() * 0.004), 0, 0)
 
 
 ## Keepers are released, not slain: he sets the bell down and stays.
@@ -263,6 +382,15 @@ func _build_model() -> void:
 	for i in 5:
 		Toon.part(_arms[1], Toon.sphere(0.13), BRONZE, Vector3(0, -2.35, -0.25 - 0.3 * i))
 	Toon.part(_arms[1], Toon.sphere(0.5), BRONZE, Vector3(0, -2.35, -2.0))
+
+	# The great bell, his only once it has fallen.
+	_great_bell = _joint(_torso, Vector3.ZERO)
+	Toon.part(_great_bell, Toon.cone(1.5, 1.25, 0.4), BRONZE, Vector3(0, 0.0, 0))
+	Toon.part(_great_bell, Toon.cone(1.25, 0.7, 1.7), BRONZE, Vector3(0, 1.0, 0))
+	Toon.part(_great_bell, Toon.sphere(0.7), BRONZE, Vector3(0, 1.85, 0), Vector3.ZERO, Vector3(1, 0.6, 1))
+	_great_bell.top_level = true
+	_great_bell.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	_great_bell.visible = false
 
 	_head = _joint(_torso, Vector3(0, 2.3, 0))
 	Toon.part(_head, Toon.cone(1.0, 0.85, 0.3), BRONZE, Vector3(0, 0.1, 0))
@@ -317,6 +445,18 @@ func _animate(delta: float) -> void:
 			twist = -1.0
 			arms = Vector2(0.2, 0.9)
 			spread = 0.6
+		State.SLAM, State.UNDERTOW:
+			var up := state == State.SLAM or state_time > undertow_time - 1.1
+			arms = Vector2(2.7, 2.7) if up else Vector2(1.1, 1.1)
+			spread = 0.35 if up else 1.0
+			lean = 0.15
+			glow = 1.8
+			if state == State.UNDERTOW:
+				twist = sin(state_time * 5.0) * 0.5
+		State.THROW:
+			arms = Vector2(2.8, 2.8)
+			spread = 0.4
+			glow = 2.0
 		State.RECOVER:
 			if _swept_last and state_time < 0.5:
 				twist = 1.3
@@ -340,6 +480,7 @@ func _animate(delta: float) -> void:
 			head = -0.25
 			glow = 0.6
 			speed = 2.0
+	_move_great_bell()
 	var blend := 1.0 - exp(-speed * delta)
 	_hips.position.y = lerpf(_hips.position.y, height, blend)
 	_torso.rotation.x = lerpf(_torso.rotation.x, lean, blend)

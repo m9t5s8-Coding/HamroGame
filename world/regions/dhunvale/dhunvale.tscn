@@ -14,7 +14,7 @@ sky = NodePath("Sky")
 player = NodePath("Player")
 camera_rig = NodePath("CameraRig")
 hud = NodePath("UI/HUD")
-debug_destination = "res://world/regions/ondru_chamber.tscn"
+debug_destination = "res://dungeons/d01_cistern/first_bell_dungeon.tscn"
 
 [node name="Sky" type="Node3D" parent="."]
 script = ExtResource("90")

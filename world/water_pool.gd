@@ -8,17 +8,31 @@ const SHADER := preload("res://shaders/water.gdshader")
 static var _pools: Array[WaterPool] = []
 
 @export var radius := 14.0
-@export var depth := 0.3
+## A rectangle instead of a circle when set.
+@export var half_size := Vector2.ZERO
+@export var depth := 0.3:
+	set(value):
+		depth = value
+		if _sheet:
+			_sheet.position.y = value
 ## Off where a larger sheet, such as the river, is drawn separately.
 @export var show_sheet := true
+
+var _sheet: MeshInstance3D
 
 
 static func at(point: Vector3) -> WaterPool:
 	for pool in _pools:
 		var offset := point - pool.global_position
-		if Vector2(offset.x, offset.z).length() <= pool.radius and offset.y > -0.5 and offset.y < pool.depth + 1.0:
+		if pool._covers(offset) and offset.y > -0.5 and offset.y < pool.depth + 1.0:
 			return pool
 	return null
+
+
+func _covers(offset: Vector3) -> bool:
+	if half_size != Vector2.ZERO:
+		return absf(offset.x) <= half_size.x and absf(offset.z) <= half_size.y
+	return Vector2(offset.x, offset.z).length() <= radius
 
 
 ## Height at which floor markings should be drawn at this point.
@@ -39,12 +53,13 @@ func _ready() -> void:
 	if not show_sheet:
 		return
 	var plane := PlaneMesh.new()
-	plane.size = Vector2.ONE * radius * 2.0
+	plane.size = half_size * 2.0 if half_size != Vector2.ZERO else Vector2.ONE * radius * 2.0
 	var material := ShaderMaterial.new()
 	material.shader = SHADER
+	material.set_shader_parameter("round_edge", half_size == Vector2.ZERO)
 	material.render_priority = -1
-	var sheet := MeshInstance3D.new()
-	sheet.mesh = plane
-	sheet.material_override = material
-	sheet.position.y = depth
-	add_child(sheet, false, Node.INTERNAL_MODE_FRONT)
+	_sheet = MeshInstance3D.new()
+	_sheet.mesh = plane
+	_sheet.material_override = material
+	_sheet.position.y = depth
+	add_child(_sheet, false, Node.INTERNAL_MODE_FRONT)
