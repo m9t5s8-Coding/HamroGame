@@ -1,0 +1,504 @@
+{
+	"mira": {
+		"name": "Mira Tol",
+		"coat": "b5563c",
+		"hair": "4a3328",
+		"skin": "c08560",
+		"schedule": [
+			[
+				0,
+				"mill_porch"
+			],
+			[
+				13,
+				"hearth_1"
+			],
+			[
+				15,
+				"mill_porch"
+			],
+			[
+				17,
+				"canal_side"
+			],
+			[
+				20,
+				"hearth_1"
+			],
+			[
+				22.5,
+				"mill_porch"
+			]
+		],
+		"rain": "mill_porch",
+		"scarf": "f2c14e",
+		"dialogue": "res://data/dialogue/mira.json"
+	},
+	"jorun": {
+		"name": "Jorun Vask",
+		"coat": "4f6d5a",
+		"hair": "b9b4a8",
+		"skin": "c08560",
+		"schedule": [
+			[
+				0,
+				"hall_door"
+			],
+			[
+				12.5,
+				"hearth_2"
+			],
+			[
+				15,
+				"hall_door"
+			],
+			[
+				20,
+				"hearth_2"
+			],
+			[
+				23,
+				"hall_door"
+			]
+		],
+		"rain": "hall_door",
+		"scarf": "8a4b34",
+		"one_handed": true,
+		"beard": true,
+		"dialogue": "res://data/dialogue/jorun_tolli.json"
+	},
+	"pell": {
+		"name": "Pell",
+		"coat": "3f7f94",
+		"hair": "2b2a3a",
+		"skin": "7a4a34",
+		"schedule": [
+			[
+				0,
+				"kite_bench"
+			],
+			[
+				9,
+				"bridge"
+			],
+			[
+				13,
+				"kite_bench"
+			],
+			[
+				18,
+				"hearth_3"
+			],
+			[
+				22,
+				"kite_bench"
+			]
+		],
+		"rain": "stall_side",
+		"height": 0.93,
+		"scarf": "e8743b",
+		"dialogue": "res://data/dialogue/pell.json"
+	},
+	"besa": {
+		"name": "Nani Besa",
+		"coat": "7a5a8c",
+		"hair": "e8e4dc",
+		"skin": "9c6244",
+		"schedule": [
+			[
+				0,
+				"hearth_5"
+			],
+			[
+				10,
+				"well"
+			],
+			[
+				12,
+				"hearth_5"
+			]
+		],
+		"rain": "judge_tent",
+		"height": 0.88,
+		"scarf": "d79a4e",
+		"dialogue": "res://data/dialogue/besa.json"
+	},
+	"ishaan": {
+		"name": "Ishaan of Qasra",
+		"coat": "4a5a9c",
+		"hair": "2a2220",
+		"skin": "7a4a34",
+		"schedule": [
+			[
+				0,
+				"judge_tent"
+			],
+			[
+				11,
+				"stall_side"
+			],
+			[
+				14,
+				"judge_tent"
+			],
+			[
+				19,
+				"hearth_4"
+			],
+			[
+				22.5,
+				"judge_tent"
+			]
+		],
+		"rain": "judge_tent",
+		"height": 1.06,
+		"beard": true,
+		"scarf": "f0b27a",
+		"lines": [
+			{
+				"if": "ondru_released",
+				"say": [
+					"I timed it. Four hours from the hill to the bridge. In Qasra they would tax every one of them.",
+					"A village that argues about noise is a village with work to do. I am glad for you."
+				]
+			},
+			{
+				"if": "rain",
+				"say": [
+					"Free water, from the sky, and you all run indoors. I will never understand this valley."
+				]
+			},
+			{
+				"if": "night",
+				"say": [
+					"In Qasra the market opens now. Here, even the goats have gone to bed."
+				]
+			},
+			{
+				"say": [
+					"I came to buy barley and found two families who agree about the price. Suspicious.",
+					"A dry canal is only a road that nobody has the honesty to call one.",
+					"My city moves every few days. Yours has forgotten how. Which of us is lost?"
+				]
+			}
+		]
+	},
+	"tam": {
+		"name": "Tam",
+		"coat": "c98a3c",
+		"hair": "6b3e22",
+		"skin": "c08560",
+		"schedule": [
+			[
+				0,
+				"in:b"
+			],
+			[
+				6.5,
+				"stall"
+			],
+			[
+				18,
+				"hearth_4"
+			],
+			[
+				21.5,
+				"in:b"
+			]
+		],
+		"rain": "stall",
+		"scarf": "e4572e",
+		"lines": [
+			{
+				"if": "quest:last_line:0 & !did:ending:tam",
+				"say": [
+					"How it ends? \"...and the river comes back to the door.\" That's how my mother had it. Don't let anyone tell you different."
+				],
+				"do": "event:ending:tam",
+				"reply": "Thank you. I'll remember it."
+			},
+			{
+				"if": "ondru_released",
+				"say": [
+					"Wet flour! Do you know how long it's been since I could complain about wet flour?",
+					"Two rounds of bread today. The mill did one while I watched."
+				]
+			},
+			{
+				"if": "rain",
+				"say": [
+					"Rain's good for Tide work, isn't it? Everything out there is soaked before you start."
+				]
+			},
+			{
+				"if": "night",
+				"say": [
+					"Dough's resting. So should you."
+				]
+			},
+			{
+				"say": [
+					"Barley cakes, warm. Well, they were warm.",
+					"Reedbacks down at the marsh keep pinching my string. They fire it back at me, too.",
+					"I hand-grind. Everyone hand-grinds. You should see our forearms."
+				]
+			}
+		]
+	},
+	"oren": {
+		"name": "Oren",
+		"coat": "6a7f3a",
+		"hair": "3a2a22",
+		"skin": "d9a47c",
+		"schedule": [
+			[
+				0,
+				"in:a"
+			],
+			[
+				7,
+				"kite_bench"
+			],
+			[
+				14,
+				"stall_side"
+			],
+			[
+				18.5,
+				"hearth_3"
+			],
+			[
+				22,
+				"in:a"
+			]
+		],
+		"rain": "in:a",
+		"scarf": "4aa3a2",
+		"lines": [
+			{
+				"if": "quest:last_line:0 & !did:ending:oren",
+				"say": [
+					"\"...and nobody slept till the morning.\" That's the last line. It's a party song. Obviously."
+				],
+				"do": "event:ending:oren",
+				"reply": "Obviously. Thank you."
+			},
+			{
+				"if": "quest:kite:1",
+				"say": [
+					"It's on the tall rock, east side. My arms are fine for building kites and no use at all for climbing."
+				]
+			},
+			{
+				"if": "did:kite_given",
+				"say": [
+					"Look at them go! I'd forgotten which way up they looked best.",
+					"Paper, cane, patience. In that order, and then the patience again."
+				]
+			},
+			{
+				"say": [
+					"My best kite's stuck on that mast and the festival's three weeks off.",
+					"A kite's just an argument between string and wind."
+				]
+			}
+		]
+	},
+	"lutha": {
+		"name": "Lutha",
+		"coat": "a34a5e",
+		"hair": "20242e",
+		"skin": "7a4a34",
+		"schedule": [
+			[
+				0,
+				"in:c"
+			],
+			[
+				7.5,
+				"loom"
+			],
+			[
+				17.5,
+				"hearth_5"
+			],
+			[
+				21,
+				"in:c"
+			]
+		],
+		"rain": "in:c",
+		"scarf": "ead9b8",
+		"lines": [
+			{
+				"if": "quest:last_line:0 & !did:ending:lutha",
+				"say": [
+					"\"...and we'll sing it again from the start.\" I weave to it, so I should know."
+				],
+				"do": "event:ending:lutha",
+				"reply": "That's a third one. Thank you."
+			},
+			{
+				"if": "ondru_released",
+				"say": [
+					"Clean rinse water. My blues will be blue instead of 'nearly'.",
+					"I've started a cloth with the canal in it. I had to unpick the first one. I'd made it dry."
+				]
+			},
+			{
+				"if": "night",
+				"say": [
+					"I can weave in the dark. I just can't tell what I've woven."
+				]
+			},
+			{
+				"say": [
+					"This pattern was my grandmother's. There's a gap in the middle. We always leave it. I never asked.",
+					"Stand still, you've a thread loose. There."
+				]
+			}
+		]
+	},
+	"dorrin": {
+		"name": "Dorrin",
+		"coat": "7a6248",
+		"hair": "8a8078",
+		"skin": "d9a47c",
+		"schedule": [
+			[
+				0,
+				"in:d"
+			],
+			[
+				6,
+				"south_gate"
+			],
+			[
+				19,
+				"hearth_2"
+			],
+			[
+				21.5,
+				"in:d"
+			]
+		],
+		"rain": "south_gate",
+		"beard": true,
+		"scarf": "6f8f45",
+		"lines": [
+			{
+				"if": "ondru_released",
+				"say": [
+					"Goats won't cross it. Twenty years they've walked straight over. Now they stand there, insulted.",
+					"Keep out of the canal if there's sparks about. Water carries it."
+				]
+			},
+			{
+				"if": "rain",
+				"say": [
+					"Goats hate this. I'm on their side."
+				]
+			},
+			{
+				"say": [
+					"Something's rustling in the orchard terraces. West, over the bridge. Puddly things.",
+					"There's a stone on the hill that hums. Hits you back with a tune. The goats adore it.",
+					"Bellhusks only guard their front. Same as my uncle."
+				]
+			}
+		]
+	},
+	"kesh": {
+		"name": "Kesh",
+		"coat": "e0a13c",
+		"hair": "2b211c",
+		"skin": "c08560",
+		"schedule": [
+			[
+				0,
+				"in:e"
+			],
+			[
+				7.5,
+				"wander"
+			],
+			[
+				19.5,
+				"hearth_4"
+			],
+			[
+				20.5,
+				"in:e"
+			]
+		],
+		"rain": "in:e",
+		"height": 0.68,
+		"pace": 3.2,
+		"scarf": "d9543f",
+		"lines": [
+			{
+				"if": "ondru_released",
+				"say": [
+					"I put a boat in it! It went UNDER THE BRIDGE!",
+					"Wen says fish will come. How do the fish know?"
+				]
+			},
+			{
+				"if": "did:kite_given",
+				"say": [
+					"The red one's mine. I mean, it's Oren's. But it's mine."
+				]
+			},
+			{
+				"say": [
+					"Can you do the spark one? Do the spark one!",
+					"I'm not running. I'm walking very fast.",
+					"Jorun says there's a door in the hill. I'm not allowed to ask about it. What's in it?"
+				]
+			}
+		]
+	},
+	"wen": {
+		"name": "Wen",
+		"coat": "5a8f7a",
+		"hair": "5a3a28",
+		"skin": "d9a47c",
+		"schedule": [
+			[
+				0,
+				"in:e"
+			],
+			[
+				8,
+				"wander"
+			],
+			[
+				19.5,
+				"hearth_3"
+			],
+			[
+				20.5,
+				"in:e"
+			]
+		],
+		"rain": "in:e",
+		"height": 0.72,
+		"pace": 2.8,
+		"scarf": "f5efe0",
+		"lines": [
+			{
+				"if": "ondru_released",
+				"say": [
+					"I asked Nani if she'd ever seen it full. She cried, but nicely."
+				]
+			},
+			{
+				"say": [
+					"Kesh cheats at tag. Kesh always cheats at tag.",
+					"Did you hear a bell last night? Nobody else did.",
+					"If you listen at the well there's nothing. That's the strange part."
+				]
+			}
+		]
+	}
+}

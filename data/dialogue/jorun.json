@@ -1,0 +1,67 @@
+{
+	"speaker": "Jorun Vask",
+	"start": [
+		{"if": "ondru_released", "go": "after_ondru"},
+		{"if": "trial_3", "go": "gate_open"},
+		{"if": "trial_2", "go": "ready_3"},
+		{"if": "trial_1", "go": "ready_2"},
+		{"go": "hello"}
+	],
+	"nodes": {
+		"hello": {
+			"text": "You heard the hill toll, then. Good. Most people here just stop talking for a moment and never notice.",
+			"choices": [
+				{"text": "What is this place?", "go": "place"},
+				{"text": "I want to practise.", "go": "not_yet"}
+			]
+		},
+		"place": {
+			"text": "Grey stone and puddles. We train Ringers in it because there is nothing here worth forgetting.",
+			"choices": [{"text": "Then train me.", "go": "not_yet"}]
+		},
+		"not_yet": {
+			"text": "Three trials. Start with the Puddlekins. Wet them, then change your Tone and shock the water. Mind you aren't standing in it.",
+			"choices": [
+				{"text": "Start the first trial.", "do": "trial:1"},
+				{"text": "How do I fight?", "go": "tips"},
+				{"text": "Not now."}
+			]
+		},
+		"tips": {
+			"text": "Raise your ward just before a blow lands and you'll turn it. Step through one at the last instant and the world slows for you. Everything else is practice.",
+			"choices": [{"text": "Start the first trial.", "do": "trial:1"}, {"text": "Not now."}]
+		},
+		"ready_2": {
+			"text": "Tidy. Next, a Bellhusk. Hit it from the front and it will only ring. Walk round it, or hit it very hard.",
+			"choices": [
+				{"text": "Start the second trial.", "do": "trial:2"},
+				{"text": "The first one again.", "do": "trial:1"},
+				{"text": "Not now."}
+			]
+		},
+		"ready_3": {
+			"text": "Last one has a Reedback in it. Wary bird. Send its darts back with your ward, or put a wind between you.",
+			"choices": [
+				{"text": "Start the third trial.", "do": "trial:3"},
+				{"text": "The second one again.", "do": "trial:2"},
+				{"text": "Not now."}
+			]
+		},
+		"gate_open": {
+			"text": "That's all three. You're ready for anything this valley has, and one or two things it doesn't. The gate behind me goes back up to Tolli.",
+			"choices": [
+				{"text": "Patch me up first.", "do": "refill"},
+				{"text": "The third trial again.", "do": "trial:3"},
+				{"text": "I'm going."}
+			]
+		},
+		"after_ondru": {
+			"text": "I can hear water. I'd forgotten the canal made a sound. Sit down before you fall down, Ringer.",
+			"choices": [
+				{"text": "One more trial.", "do": "trial:3"},
+				{"text": "Patch me up.", "do": "refill"},
+				{"text": "Goodbye."}
+			]
+		}
+	}
+}

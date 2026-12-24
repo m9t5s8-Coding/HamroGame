@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://systems/inventory/item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"soft_copper"
+display_name = "Soft Copper"
+description = "Bends in the hand. Remembers the shape it had."
+kind = 0
+bonuses = Dictionary[StringName, int]({})

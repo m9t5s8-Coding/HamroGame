@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ChordData" format=3]
+
+[ext_resource type="Script" path="res://combat/tones/chord_data.gd" id="1"]
+[ext_resource type="Shader" path="res://shaders/live_water.gdshader" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"live_water"
+display_name = "Live Water"
+a = 0
+b = 1
+behaviour = 0
+shader = ExtResource("2")
+radius = 4.2
+duration = 6.0
+interval = 1.0
+multiplier = 0.25
+composure = 14.0
+self_harm = 0.06

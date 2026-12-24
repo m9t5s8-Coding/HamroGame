@@ -1,0 +1,112 @@
+{
+	"speaker": "Pell",
+	"start": [
+		{
+			"if": "quest:kite:2",
+			"go": "kite"
+		},
+		{
+			"if": "done:water",
+			"go": "after"
+		},
+		{
+			"if": "quest:hill:0",
+			"go": "gate"
+		},
+		{
+			"if": "night",
+			"go": "night"
+		},
+		{
+			"if": "did:kite_given",
+			"go": "stones"
+		},
+		{
+			"go": "idle"
+		}
+	],
+	"nodes": {
+		"kite": {
+			"text": "You got it down! Hold it up. Higher. ...Right, that's the wind sorted. Oren can have it back once I've written that down.",
+			"do": "event:kite_given",
+			"choices": [
+				{
+					"text": "What are you mapping?",
+					"go": "map"
+				},
+				{
+					"text": "All yours."
+				}
+			]
+		},
+		"map": {
+			"text": "The valley. I finished it last week, only it's different now. There's a mark on the north hill that I didn't draw. It's in my handwriting.",
+			"choices": [
+				{
+					"text": "That's where I heard the bell.",
+					"go": "map2"
+				}
+			]
+		},
+		"map2": {
+			"text": "Then you'd better ask Jorun about the canal, because that's where it goes. If you find a door, draw it for me. Badly is fine.",
+			"choices": [
+				{
+					"text": "Goodbye."
+				}
+			]
+		},
+		"gate": {
+			"text": "It's a door, isn't it? I knew it was a door. Tell Jorun, he'll go quiet, and that's how you'll know it's important.",
+			"choices": [
+				{
+					"text": "Goodbye."
+				}
+			]
+		},
+		"night": {
+			"text": "I map the stars at night. They're better behaved.",
+			"choices": [
+				{
+					"text": "Goodbye."
+				}
+			]
+		},
+		"stones": {
+			"text": "I've marked four stones that hum: the top of Kite Hill, up in the north-west, past the marsh in the south-east, and out on the far terraces. Each one plays a tune. Play it back.",
+			"choices": [
+				{
+					"text": "What happens then?",
+					"go": "stones2"
+				},
+				{
+					"text": "Goodbye."
+				}
+			]
+		},
+		"stones2": {
+			"text": "You get your breath back quicker, for good. Dorrin's goat got one right by accident and hasn't stopped running since.",
+			"choices": [
+				{
+					"text": "Goodbye."
+				}
+			]
+		},
+		"idle": {
+			"text": "Careful, that ink's wet. Everything I draw is wet, for a day or so. Then it settles down.",
+			"choices": [
+				{
+					"text": "Goodbye."
+				}
+			]
+		},
+		"after": {
+			"text": "The canal was already on my map this morning. In blue. I don't own any blue.",
+			"choices": [
+				{
+					"text": "Goodbye."
+				}
+			]
+		}
+	}
+}

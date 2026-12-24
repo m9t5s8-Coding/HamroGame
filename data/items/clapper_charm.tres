@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://systems/inventory/item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"clapper_charm"
+display_name = "Clapper Charm"
+description = "From Ondru's bell. Parries send out a shockwave. +4 Resolve."
+kind = 1
+bonuses = Dictionary[StringName, int]({&"resolve": 4})

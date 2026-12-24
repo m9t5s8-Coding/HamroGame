@@ -1,0 +1,195 @@
+extends Node
+## Saves pictures of key moments, for checking the look without playing.
+## Run: godot --path . res://tests/screenshot_tour.tscn -- /absolute/output/folder
+
+var _out := "user://"
+
+
+func _ready() -> void:
+	get_tree().create_timer(50.0, true, false, true).timeout.connect(func() -> void: get_tree().quit(2))
+	Hud.pause_when_unfocused = false
+	var args := OS.get_cmdline_user_args()
+	if args.size() > 0:
+		_out = args[0]
+	if args.size() > 1 and args[1] == "boss":
+		await _boss()
+	elif args.size() > 1 and args[1] == "valley":
+		await _valley()
+	else:
+		await _cistern()
+	print("fps ", Engine.get_frames_per_second())
+	get_tree().quit()
+
+
+func _open(path: String) -> Arena:
+	var arena: Arena = load(path).instantiate()
+	add_child(arena)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	return arena
+
+
+func _cistern() -> void:
+	var arena := _open("res://world/regions/grey_cistern.tscn") as GreyCistern
+	var player := arena.player
+	await _wait(1.0)
+	await _shot("01_start")
+	arena.hud._show_help = false
+	player.global_position = Vector3(-3.6, 0.05, 7.4)
+	arena.camera_rig.yaw = 0.2
+	await _wait(0.8)
+	await _shot("02_jorun")
+	await _tap(&"interact")
+	await _wait(2.6)
+	await _shot("03_dialogue")
+	(arena.get_node(^"UI/Dialogue") as DialogueBox).close()
+
+	player.global_position = Vector3(0, 0.05, 4)
+	player.god_mode = true
+	arena.camera_rig.yaw = 0.0
+	var foes: Array[Enemy] = []
+	for i in 3:
+		var foe := arena.spawn_enemy(Vector3((i - 1) * 2.4, 0.1, -1.5), Arena.ENEMIES[i])
+		foe.set_physics_process(false)
+		foe.facing = PI
+		foes.append(foe)
+	arena.camera_rig.lock_target = foes[1]
+	await _wait(0.8)
+	await _shot("04_enemies")
+	Input.action_press(&"guard")
+	await _wait(0.25)
+	await _shot("05_guard")
+	Input.action_release(&"guard")
+	Input.action_press(&"heavy")
+	await _wait(0.3)
+	await _shot("06_heavy")
+	Input.action_release(&"heavy")
+	await _wait(0.6)
+	for pair: Array in [["07_tide", Tone.Type.TIDE], ["08_volt", Tone.Type.VOLT], ["09_gale", Tone.Type.GALE]]:
+		var field := ToneField.spawn(arena, Vector3(0, 0.0, -1.5), pair[1])
+		await _wait(0.8)
+		await _shot(pair[0])
+		field.queue_free()
+	for pair: Array in [["10_live_water", Tone.Type.TIDE, Tone.Type.VOLT], ["11_mist", Tone.Type.TIDE, Tone.Type.GALE], ["12_stormline", Tone.Type.VOLT, Tone.Type.GALE]]:
+		var chord := ChordField.spawn(arena, Vector3(0, 0.0, -1.5), ChordResolver.find(pair[1], pair[2]), player)
+		await _wait(1.05)
+		await _shot(pair[0])
+		chord.queue_free()
+	foes[2].set_physics_process(true)
+	await _until(func() -> bool: return foes[2].state == Reedback.State.AIM and foes[2].state_time > 0.3)
+	await _shot("13_reedback_aim")
+	GameState.add_xp_share(1.0)
+	GameState.add_xp_share(1.0)
+	for id: StringName in [&"river_clay", &"soft_copper", &"copper_ring", &"kettle_lid"]:
+		GameState.add_item(id)
+	GameState.toggle_charm(&"copper_ring")
+	(arena.get_node(^"UI/Character") as CharacterScreen)._set_open(true)
+	await RenderingServer.frame_post_draw
+	await _shot("14_character")
+	(arena.get_node(^"UI/Character") as CharacterScreen)._set_open(false)
+
+
+func _valley() -> void:
+	var valley := _open("res://world/regions/dhunvale/dhunvale.tscn") as Dhunvale
+	var player := valley.player
+	var rig := valley.camera_rig
+	valley.hud._show_help = false
+	valley.sky.run_clock = false
+	player.god_mode = true
+	GameState.hour = 9.5
+	for shot: Array in [
+			["30_square", 3.5, 7.0, 0.1, -0.2, 9.5], ["31_mill", -3.0, 5.0, 2.2, -0.2, 9.5], ["32_kite_rock", 22.0, -12.0, -0.6, 0.0, 10.0],
+			["33_canal", -8.0, -46.0, 0.1, -0.2, 11.0], ["34_camp", 2.0, -50.0, 0.0, -0.25, 12.0], ["35_gate", -19.0, -121.0, 0.05, -0.1, 15.0],
+			["36_from_hill", 101.0, -14.0, 1.6, -0.25, 17.6], ["37_marsh", 40.0, 78.0, 2.9, -0.25, 17.9], ["38_terraces", -64.0, 6.0, 1.3, -0.15, 8.0], ["39_night", 5.0, 9.0, 0.4, -0.2, 21.0]]:
+		GameState.hour = shot[5]
+		player.place_at(ValleyShape.ground(shot[1], shot[2]) + Vector3.UP * 0.1, shot[3])
+		rig.yaw = shot[3]
+		rig.pitch = shot[4]
+		rig.global_position = player.global_position
+		await _wait(1.0)
+		await _shot(shot[0])
+		print(shot[0], "  ", Engine.get_frames_per_second(), " fps")
+	GameState.set_flag(&"ondru_released")
+	GameState.set_flag(&"did:kite_given")
+	GameState.hour = 10.0
+	valley.sky.set_raining(true)
+	player.place_at(ValleyShape.ground(-6.0, 3.0) + Vector3.UP * 0.1)
+	rig.yaw = 2.6
+	await _wait(3.0)
+	await _shot("40_water_rain")
+	print("rain  ", Engine.get_frames_per_second(), " fps")
+	valley.sky.set_raining(false)
+	valley.villagers["mira"]._talk()
+	await _wait(3.0)
+	await _shot("41_talk")
+	valley.queue_free()
+	await _wait(0.2)
+	add_child(load("res://ui/screens/title.tscn").instantiate())
+	await _wait(1.0)
+	await _shot("42_title")
+
+
+func _boss() -> void:
+	var arena := _open("res://world/regions/ondru_chamber.tscn") as OndruChamber
+	var player := arena.player
+	var ondru := arena.ondru
+	arena.hud._show_help = false
+	player.god_mode = true
+	await _wait(1.2)
+	await _shot("20_chamber")
+	player.global_position = Vector3(1.0, 0.05, 4.0)
+	await _wait(1.3)
+	await _shot("21_intro")
+	await _until(func() -> bool: return ondru.state == Ondru.State.WALK)
+	ondru._begin_toll()
+	await _until(func() -> bool: return ondru.is_readable())
+	await _wait(0.2)
+	await _shot("22_toll_warning")
+	await _until(func() -> bool: return ondru._tolls_struck > 0)
+	await _wait(0.3)
+	await _shot("23_shockwave")
+	player.global_position = ondru.global_position + Vector3(0.5, 0.0, 3.6)
+	ondru._begin_sweep()
+	await _wait(0.7)
+	await _shot("24_sweep_warning")
+	await _wait(0.4)
+	await _shot("25_sweep")
+	ondru.composure.damage(500.0)
+	await _wait(0.9)
+	await _shot("26_open")
+	var bell := get_tree().get_first_node_in_group(&"bells") as Node3D
+	player.global_position = bell.global_position * 0.85
+	var last := Time.get_ticks_usec()
+	var longest := 0
+	for i in 90:
+		await get_tree().process_frame
+		var now := Time.get_ticks_usec()
+		longest = maxi(longest, now - last)
+		last = now
+	print("longest frame beside a bell: %.1f ms" % (longest / 1000.0))
+	await _shot("27_bell")
+	ondru.hurtbox.receive(player.make_hit(999.0, 0.0))
+	await _wait(3.0)
+	await _shot("28_released")
+
+
+func _wait(seconds: float) -> void:
+	await get_tree().create_timer(seconds).timeout
+
+
+func _until(condition: Callable) -> void:
+	for i in 600:
+		await get_tree().process_frame
+		if condition.call():
+			return
+
+
+func _tap(action: StringName) -> void:
+	Input.action_press(action)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	Input.action_release(action)
+
+
+func _shot(label: String) -> void:
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [_out, label])

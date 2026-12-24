@@ -1,0 +1,166 @@
+{
+	"speaker": "Jorun Vask",
+	"start": [
+		{
+			"if": "quest:dry:0",
+			"go": "canal"
+		},
+		{
+			"if": "quest:hill:0",
+			"go": "gate"
+		},
+		{
+			"if": "done:water",
+			"go": "after"
+		},
+		{
+			"if": "ondru_released",
+			"go": "back"
+		},
+		{
+			"if": "quest:hill:1",
+			"go": "ask_besa"
+		},
+		{
+			"if": "quest:first_bell:0",
+			"go": "advice"
+		},
+		{
+			"if": "quest:hill:2",
+			"go": "advice"
+		},
+		{
+			"if": "quest:dry:1",
+			"go": "follow"
+		},
+		{
+			"if": "quest:dry:3",
+			"go": "husks"
+		},
+		{
+			"go": "idle"
+		}
+	],
+	"nodes": {
+		"canal": {
+			"text": "Sixty dry years and nobody asks why. You ask once, I'll say it once: because nobody can remember it being wet. That's not drought. That's something else.",
+			"choices": [
+				{
+					"text": "I heard a bell from up there.",
+					"go": "canal2"
+				}
+			]
+		},
+		"canal2": {
+			"text": "Then follow the canal north until it stops. Puddlekins have moved in along it. Wet them with Tide, then hit the water with Volt. Mind your feet.",
+			"do": "event:jorun_canal",
+			"choices": [
+				{
+					"text": "Any other advice?",
+					"go": "tips"
+				},
+				{
+					"text": "On my way."
+				}
+			]
+		},
+		"tips": {
+			"text": "Raise your ward just as the blow lands and you'll turn it. If you're rusty, the hall behind me goes down to the Grey Cistern. Nothing in there but stone and practice.",
+			"choices": [
+				{
+					"text": "On my way."
+				}
+			]
+		},
+		"follow": {
+			"text": "North, along the dry bed. If it wobbles, hit it.",
+			"choices": [
+				{
+					"text": "Goodbye."
+				}
+			]
+		},
+		"husks": {
+			"text": "Bellhusks further up. Go round the back, or hit them very hard.",
+			"choices": [
+				{
+					"text": "Goodbye."
+				}
+			]
+		},
+		"gate": {
+			"text": "A gate. Here. ...I walked past that hillside for thirty years. All right. A Stillgate is a place where something was cut out of the world. The something is still inside, and it isn't over.",
+			"choices": [
+				{
+					"text": "It wouldn't open for me.",
+					"go": "gate2"
+				}
+			]
+		},
+		"gate2": {
+			"text": "They won't, until you know what you're asking for. Somebody has to remember it, even a little. Try Besa. She's older than the forgetting.",
+			"do": "event:jorun_gate",
+			"choices": [
+				{
+					"text": "I'll ask her."
+				}
+			]
+		},
+		"ask_besa": {
+			"text": "Besa. By the fire, or at the well mid-morning. Be patient. It hurts, a bit, to be asked.",
+			"choices": [
+				{
+					"text": "Goodbye."
+				}
+			]
+		},
+		"advice": {
+			"text": "He tolls. You can jump the ring. But there are bells on the walls in there, and if you strike one just before he does... Listen, and you'll know when.",
+			"choices": [
+				{
+					"text": "Patch me up first.",
+					"do": "refill"
+				},
+				{
+					"text": "I'm going."
+				}
+			]
+		},
+		"back": {
+			"text": "You came back. Good. That's the part people get wrong.",
+			"choices": [
+				{
+					"text": "Patch me up.",
+					"do": "refill"
+				},
+				{
+					"text": "Goodbye."
+				}
+			]
+		},
+		"after": {
+			"text": "I can hear water. I'd forgotten the canal made a sound. Sit down before you fall down, Ringer.",
+			"choices": [
+				{
+					"text": "Patch me up.",
+					"do": "refill"
+				},
+				{
+					"text": "Goodbye."
+				}
+			]
+		},
+		"idle": {
+			"text": "Hall's open if you want practice. Nobody's ever sorry they practised.",
+			"choices": [
+				{
+					"text": "Patch me up.",
+					"do": "refill"
+				},
+				{
+					"text": "Goodbye."
+				}
+			]
+		}
+	}
+}

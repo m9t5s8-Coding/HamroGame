@@ -1,0 +1,31 @@
+{
+	"speaker": "Scarecrow",
+	"start": [
+		{
+			"go": "a"
+		}
+	],
+	"nodes": {
+		"a": {
+			"text": "An old coat on a pole, much too big for anyone in Tolli. It has been mended every year by people who never wondered whose it was.",
+			"choices": [
+				{
+					"text": "Look closer.",
+					"go": "b"
+				},
+				{
+					"text": "Leave it."
+				}
+			]
+		},
+		"b": {
+			"text": "In the pocket is a bell-rope splice, neatly finished. The coat faces north, towards the hill. Whoever sets it up each spring always turns it that way.",
+			"do": "event:testimony:scarecrow",
+			"choices": [
+				{
+					"text": "Remember it."
+				}
+			]
+		}
+	}
+}

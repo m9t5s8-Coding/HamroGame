@@ -1,0 +1,181 @@
+{
+	"speaker": "Mira Tol",
+	"start": [
+		{
+			"if": "quest:kite:0",
+			"go": "intro"
+		},
+		{
+			"if": "quest:water:0",
+			"go": "water"
+		},
+		{
+			"if": "done:water",
+			"go": "after"
+		},
+		{
+			"if": "quest:kite:1",
+			"go": "climb"
+		},
+		{
+			"if": "quest:kite:2",
+			"go": "pell"
+		},
+		{
+			"if": "rain",
+			"go": "rain"
+		},
+		{
+			"if": "night",
+			"go": "night"
+		},
+		{
+			"if": "done:dry",
+			"go": "worried"
+		},
+		{
+			"go": "idle"
+		}
+	],
+	"nodes": {
+		"intro": {
+			"text": "There you are. Did you feel it? The whole square stopped singing at once. Tam had his mouth open. Then everyone just... carried on.",
+			"choices": [
+				{
+					"text": "I heard a bell. From the hill.",
+					"go": "bell"
+				},
+				{
+					"text": "Why is nobody flying a kite?",
+					"go": "kite"
+				}
+			]
+		},
+		"bell": {
+			"text": "A bell. Well. You always did hear things the rest of us don't. Talk to Jorun about that. But eat first, and help Oren second.",
+			"choices": [
+				{
+					"text": "What's wrong with Oren?",
+					"go": "kite"
+				}
+			]
+		},
+		"kite": {
+			"text": "Oren's best kite is stuck up on the mast rock, east of the square, and Pell is no help because Pell is looking at a map. Up you go. Lay a Gale field and jump from inside it. It lifts you.",
+			"do": "event:mira_intro",
+			"choices": [
+				{
+					"text": "How do I lay a Gale field?",
+					"go": "how"
+				},
+				{
+					"text": "I'll get it down."
+				}
+			]
+		},
+		"how": {
+			"text": "You're the Ringer! Change your Tone until it's Gale, then cast the field at your feet. That's Tab, then E, whatever that means. Jorun says it in his sleep.",
+			"choices": [
+				{
+					"text": "I'll get it down."
+				}
+			]
+		},
+		"climb": {
+			"text": "East of the square, the tall rock with the leaning mast. Gale field, then jump. And come down the slow way, please.",
+			"choices": [
+				{
+					"text": "Goodbye."
+				}
+			]
+		},
+		"pell": {
+			"text": "You got it! Pell should have it. Pell will want to measure it, but Pell will also give it back.",
+			"choices": [
+				{
+					"text": "Goodbye."
+				}
+			]
+		},
+		"rain": {
+			"text": "Buckets out, everybody in. It's the only time this mill sounds like a mill.",
+			"choices": [
+				{
+					"text": "Goodbye."
+				}
+			]
+		},
+		"night": {
+			"text": "Go to bed. Or don't, and tell me what you saw in the morning.",
+			"choices": [
+				{
+					"text": "Goodbye."
+				}
+			]
+		},
+		"worried": {
+			"text": "Jorun told me what's up there. I'm not going to say don't. I'm going to say come back.",
+			"choices": [
+				{
+					"text": "I will."
+				}
+			]
+		},
+		"idle": {
+			"text": "Sixty years this wheel's been still. My grandfather oiled it every spring anyway. So do I. You'd feel foolish, wouldn't you, if the water came back and the wheel stuck.",
+			"choices": [
+				{
+					"text": "Goodbye."
+				}
+			]
+		},
+		"water": {
+			"text": "Listen to it. Listen to that horrible, wonderful racket. I oiled it every spring, and it turned the moment the water touched it.",
+			"choices": [
+				{
+					"text": "There was someone in there. Ondru.",
+					"go": "ondru"
+				}
+			]
+		},
+		"ondru": {
+			"text": "He shut the canal to stop a flood, and stayed to hold it shut. And we forgot him. We forgot there was anyone to forget.",
+			"choices": [
+				{
+					"text": "You found me at a gate, didn't you.",
+					"go": "found"
+				},
+				{
+					"text": "We'll remember him now.",
+					"go": "end"
+				}
+			]
+		},
+		"found": {
+			"text": "Eleven years ago. You had that cracked bell and one shoe. I meant to tell you every single morning. ...Sit by the fire with me tonight, and I will.",
+			"choices": [
+				{
+					"text": "I'd like that.",
+					"go": "end"
+				}
+			]
+		},
+		"end": {
+			"text": "Go on. Go and look at your river, Ringer.",
+			"do": "event:mira_water;closing",
+			"choices": [
+				{
+					"text": "See you at the fire."
+				}
+			]
+		},
+		"after": {
+			"text": "I can't hear myself think. Isn't it marvellous?",
+			"choices": [
+				{
+					"text": "Goodbye."
+				}
+			]
+		}
+	}
+}

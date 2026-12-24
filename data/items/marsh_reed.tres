@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://systems/inventory/item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"marsh_reed"
+display_name = "Marsh Reed"
+description = "Hums faintly when the wind is right."
+kind = 0
+bonuses = Dictionary[StringName, int]({})

@@ -1,0 +1,298 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/greybox/grey_block.gd" id="1"]
+[ext_resource type="PackedScene" path="res://actors/player/player.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://actors/player/camera_rig.tscn" id="3"]
+[ext_resource type="Script" path="res://world/regions/ondru_chamber.gd" id="4"]
+[ext_resource type="Script" path="res://ui/hud/hud.gd" id="5"]
+[ext_resource type="Script" path="res://ui/dialogue/dialogue_box.gd" id="6"]
+[ext_resource type="Script" path="res://ui/screens/character_screen.gd" id="7"]
+[ext_resource type="Script" path="res://world/interactables/stillgate.gd" id="8"]
+[ext_resource type="PackedScene" path="res://actors/bosses/ondru.tscn" id="9"]
+[ext_resource type="Script" path="res://world/interactables/wall_bell.gd" id="10"]
+[ext_resource type="Script" path="res://world/water_pool.gd" id="11"]
+
+[sub_resource type="ProceduralSkyMaterial" id="skymat"]
+sky_top_color = Color(0.06, 0.13, 0.2, 1)
+sky_horizon_color = Color(0.12, 0.23, 0.3, 1)
+ground_bottom_color = Color(0.1, 0.18, 0.25, 1)
+ground_horizon_color = Color(0.12, 0.23, 0.3, 1)
+
+[sub_resource type="Sky" id="sky"]
+sky_material = SubResource("skymat")
+
+[sub_resource type="Environment" id="env"]
+background_mode = 2
+sky = SubResource("sky")
+ambient_light_source = 2
+ambient_light_color = Color(0.42, 0.5, 0.78, 1)
+ambient_light_energy = 0.6
+tonemap_mode = 0
+fog_enabled = true
+fog_light_color = Color(0.12, 0.25, 0.32, 1)
+fog_density = 0.012
+
+[node name="OndruChamber" type="Node3D" node_paths=PackedStringArray("player", "camera_rig", "hud", "ondru", "gate")]
+script = ExtResource("4")
+player = NodePath("Player")
+camera_rig = NodePath("CameraRig")
+hud = NodePath("UI/HUD")
+ondru = NodePath("Ondru")
+gate = NodePath("Stillgate")
+debug_destination = "res://world/regions/dhunvale/dhunvale.tscn"
+
+[node name="Environment" type="WorldEnvironment" parent="."]
+environment = SubResource("env")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.819152, -0.439385, 0.368688, 0, 0.642788, 0.766044, -0.573576, -0.627507, 0.526541, 0, 12, 0)
+light_color = Color(0.66, 0.86, 0.95, 1)
+light_energy = 0.75
+shadow_enabled = true
+directional_shadow_max_distance = 60.0
+
+[node name="Blocks" type="Node3D" parent="."]
+
+[node name="Floor" type="StaticBody3D" parent="Blocks"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, -0.5, 0)
+script = ExtResource("1")
+size = Vector3(36, 1, 36)
+colour = Color(0.29, 0.42, 0.46, 1)
+
+[node name="Wall01" type="StaticBody3D" parent="Blocks"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 4, 15)
+script = ExtResource("1")
+size = Vector3(4.9, 9, 1)
+colour = Color(0.23, 0.33, 0.4, 1)
+
+[node name="Wall02" type="StaticBody3D" parent="Blocks"]
+transform = Transform3D(0.95106, 0, 0.30902, 0, 1, 0, -0.30902, 0, 0.95106, 4.6353, 4, 14.266)
+script = ExtResource("1")
+size = Vector3(4.9, 9, 1)
+colour = Color(0.23, 0.33, 0.4, 1)
+
+[node name="Wall03" type="StaticBody3D" parent="Blocks"]
+transform = Transform3D(0.80902, 0, 0.58779, 0, 1, 0, -0.58779, 0, 0.80902, 8.8168, 4, 12.135)
+script = ExtResource("1")
+size = Vector3(4.9, 9, 1)
+colour = Color(0.23, 0.33, 0.4, 1)
+
+[node name="Wall04" type="StaticBody3D" parent="Blocks"]
+transform = Transform3D(0.58779, 0, 0.80902, 0, 1, 0, -0.80902, 0, 0.58779, 12.135, 4, 8.8168)
+script = ExtResource("1")
+size = Vector3(4.9, 9, 1)
+colour = Color(0.23, 0.33, 0.4, 1)
+
+[node name="Wall05" type="StaticBody3D" parent="Blocks"]
+transform = Transform3D(0.30902, 0, 0.95106, 0, 1, 0, -0.95106, 0, 0.30902, 14.266, 4, 4.6353)
+script = ExtResource("1")
+size = Vector3(4.9, 9, 1)
+colour = Color(0.23, 0.33, 0.4, 1)
+
+[node name="Wall06" type="StaticBody3D" parent="Blocks"]
+transform = Transform3D(6.1232e-17, 0, 1, 0, 1, 0, -1, 0, 6.1232e-17, 15, 4, 9.1849e-16)
+script = ExtResource("1")
+size = Vector3(4.9, 9, 1)
+colour = Color(0.23, 0.33, 0.4, 1)
+
+[node name="Wall07" type="StaticBody3D" parent="Blocks"]
+transform = Transform3D(-0.30902, 0, 0.95106, 0, 1, 0, -0.95106, 0, -0.30902, 14.266, 4, -4.6353)
+script = ExtResource("1")
+size = Vector3(4.9, 9, 1)
+colour = Color(0.23, 0.33, 0.4, 1)
+
+[node name="Wall08" type="StaticBody3D" parent="Blocks"]
+transform = Transform3D(-0.58779, 0, 0.80902, 0, 1, 0, -0.80902, 0, -0.58779, 12.135, 4, -8.8168)
+script = ExtResource("1")
+size = Vector3(4.9, 9, 1)
+colour = Color(0.23, 0.33, 0.4, 1)
+
+[node name="Wall09" type="StaticBody3D" parent="Blocks"]
+transform = Transform3D(-0.80902, 0, 0.58779, 0, 1, 0, -0.58779, 0, -0.80902, 8.8168, 4, -12.135)
+script = ExtResource("1")
+size = Vector3(4.9, 9, 1)
+colour = Color(0.23, 0.33, 0.4, 1)
+
+[node name="Wall10" type="StaticBody3D" parent="Blocks"]
+transform = Transform3D(-0.95106, 0, 0.30902, 0, 1, 0, -0.30902, 0, -0.95106, 4.6353, 4, -14.266)
+script = ExtResource("1")
+size = Vector3(4.9, 9, 1)
+colour = Color(0.23, 0.33, 0.4, 1)
+
+[node name="Wall11" type="StaticBody3D" parent="Blocks"]
+transform = Transform3D(-1, 0, 1.2246e-16, 0, 1, 0, -1.2246e-16, 0, -1, 1.837e-15, 4, -15)
+script = ExtResource("1")
+size = Vector3(4.9, 9, 1)
+colour = Color(0.23, 0.33, 0.4, 1)
+
+[node name="Wall12" type="StaticBody3D" parent="Blocks"]
+transform = Transform3D(-0.95106, 0, -0.30902, 0, 1, 0, 0.30902, 0, -0.95106, -4.6353, 4, -14.266)
+script = ExtResource("1")
+size = Vector3(4.9, 9, 1)
+colour = Color(0.23, 0.33, 0.4, 1)
+
+[node name="Wall13" type="StaticBody3D" parent="Blocks"]
+transform = Transform3D(-0.80902, 0, -0.58779, 0, 1, 0, 0.58779, 0, -0.80902, -8.8168, 4, -12.135)
+script = ExtResource("1")
+size = Vector3(4.9, 9, 1)
+colour = Color(0.23, 0.33, 0.4, 1)
+
+[node name="Wall14" type="StaticBody3D" parent="Blocks"]
+transform = Transform3D(-0.58779, 0, -0.80902, 0, 1, 0, 0.80902, 0, -0.58779, -12.135, 4, -8.8168)
+script = ExtResource("1")
+size = Vector3(4.9, 9, 1)
+colour = Color(0.23, 0.33, 0.4, 1)
+
+[node name="Wall15" type="StaticBody3D" parent="Blocks"]
+transform = Transform3D(-0.30902, 0, -0.95106, 0, 1, 0, 0.95106, 0, -0.30902, -14.266, 4, -4.6353)
+script = ExtResource("1")
+size = Vector3(4.9, 9, 1)
+colour = Color(0.23, 0.33, 0.4, 1)
+
+[node name="Wall16" type="StaticBody3D" parent="Blocks"]
+transform = Transform3D(-1.837e-16, 0, -1, 0, 1, 0, 1, 0, -1.837e-16, -15, 4, -2.7555e-15)
+script = ExtResource("1")
+size = Vector3(4.9, 9, 1)
+colour = Color(0.23, 0.33, 0.4, 1)
+
+[node name="Wall17" type="StaticBody3D" parent="Blocks"]
+transform = Transform3D(0.30902, 0, -0.95106, 0, 1, 0, 0.95106, 0, 0.30902, -14.266, 4, 4.6353)
+script = ExtResource("1")
+size = Vector3(4.9, 9, 1)
+colour = Color(0.23, 0.33, 0.4, 1)
+
+[node name="Wall18" type="StaticBody3D" parent="Blocks"]
+transform = Transform3D(0.58779, 0, -0.80902, 0, 1, 0, 0.80902, 0, 0.58779, -12.135, 4, 8.8168)
+script = ExtResource("1")
+size = Vector3(4.9, 9, 1)
+colour = Color(0.23, 0.33, 0.4, 1)
+
+[node name="Wall19" type="StaticBody3D" parent="Blocks"]
+transform = Transform3D(0.80902, 0, -0.58779, 0, 1, 0, 0.58779, 0, 0.80902, -8.8168, 4, 12.135)
+script = ExtResource("1")
+size = Vector3(4.9, 9, 1)
+colour = Color(0.23, 0.33, 0.4, 1)
+
+[node name="Wall20" type="StaticBody3D" parent="Blocks"]
+transform = Transform3D(0.95106, 0, -0.30902, 0, 1, 0, 0.30902, 0, 0.95106, -4.6353, 4, 14.266)
+script = ExtResource("1")
+size = Vector3(4.9, 9, 1)
+colour = Color(0.23, 0.33, 0.4, 1)
+
+[node name="Buttress1" type="StaticBody3D" parent="Blocks"]
+transform = Transform3D(0.89101, 0, 0.45399, 0, 1, 0, -0.45399, 0, 0.89101, 6.3559, 4, 12.474)
+script = ExtResource("1")
+size = Vector3(1.2, 9, 1.4)
+colour = Color(0.36, 0.47, 0.5, 1)
+
+[node name="Buttress2" type="StaticBody3D" parent="Blocks"]
+transform = Transform3D(-0.45399, 0, 0.89101, 0, 1, 0, -0.89101, 0, -0.45399, 12.474, 4, -6.3559)
+script = ExtResource("1")
+size = Vector3(1.2, 9, 1.4)
+colour = Color(0.36, 0.47, 0.5, 1)
+
+[node name="Buttress3" type="StaticBody3D" parent="Blocks"]
+transform = Transform3D(-0.89101, 0, -0.45399, 0, 1, 0, 0.45399, 0, -0.89101, -6.3559, 4, -12.474)
+script = ExtResource("1")
+size = Vector3(1.2, 9, 1.4)
+colour = Color(0.36, 0.47, 0.5, 1)
+
+[node name="Buttress4" type="StaticBody3D" parent="Blocks"]
+transform = Transform3D(0.45399, 0, -0.89101, 0, 1, 0, 0.89101, 0, 0.45399, -12.474, 4, 6.3559)
+script = ExtResource("1")
+size = Vector3(1.2, 9, 1.4)
+colour = Color(0.36, 0.47, 0.5, 1)
+
+[node name="Bell1" type="Node3D" parent="."]
+transform = Transform3D(0.70711, 0, 0.70711, 0, 1, 0, -0.70711, 0, 0.70711, 9.3338, 0, 9.3338)
+script = ExtResource("10")
+pitch = 1.0
+
+[node name="Lamp1" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.4, 3.2, 8.4)
+light_color = Color(1, 0.78, 0.45, 1)
+light_energy = 2.2
+omni_range = 9.0
+
+[node name="Bell2" type="Node3D" parent="."]
+transform = Transform3D(-0.70711, 0, 0.70711, 0, 1, 0, -0.70711, 0, -0.70711, 9.3338, 0, -9.3338)
+script = ExtResource("10")
+pitch = 1.12
+
+[node name="Lamp2" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.4, 3.2, -8.4)
+light_color = Color(1, 0.78, 0.45, 1)
+light_energy = 2.2
+omni_range = 9.0
+
+[node name="Bell3" type="Node3D" parent="."]
+transform = Transform3D(-0.70711, 0, -0.70711, 0, 1, 0, 0.70711, 0, -0.70711, -9.3338, 0, -9.3338)
+script = ExtResource("10")
+pitch = 1.25
+
+[node name="Lamp3" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.4, 3.2, -8.4)
+light_color = Color(1, 0.78, 0.45, 1)
+light_energy = 2.2
+omni_range = 9.0
+
+[node name="Bell4" type="Node3D" parent="."]
+transform = Transform3D(0.70711, 0, -0.70711, 0, 1, 0, 0.70711, 0, 0.70711, -9.3338, 0, 9.3338)
+script = ExtResource("10")
+pitch = 1.5
+
+[node name="Lamp4" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.4, 3.2, 8.4)
+light_color = Color(1, 0.78, 0.45, 1)
+light_energy = 2.2
+omni_range = 9.0
+
+[node name="Water" type="Node3D" parent="."]
+script = ExtResource("11")
+radius = 15.0
+depth = 0.28
+
+[node name="Stillgate" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 13.9)
+script = ExtResource("8")
+destination = "res://world/regions/dhunvale/dhunvale.tscn"
+open_prompt = "Return"
+
+[node name="Ondru" parent="." instance=ExtResource("9")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, -5)
+
+[node name="Player" parent="." node_paths=PackedStringArray("camera_rig") instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 8.5)
+camera_rig = NodePath("../CameraRig")
+
+[node name="CameraRig" parent="." node_paths=PackedStringArray("player") instance=ExtResource("3")]
+player = NodePath("../Player")
+
+[node name="UI" type="CanvasLayer" parent="."]
+
+[node name="HUD" type="Control" parent="UI" node_paths=PackedStringArray("player", "camera_rig")]
+process_mode = 3
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("5")
+player = NodePath("../../Player")
+camera_rig = NodePath("../../CameraRig")
+
+[node name="Dialogue" type="Control" parent="UI" node_paths=PackedStringArray("player")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("6")
+player = NodePath("../../Player")
+
+[node name="Character" type="Control" parent="UI" node_paths=PackedStringArray("player")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("7")
+player = NodePath("../../Player")

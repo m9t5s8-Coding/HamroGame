@@ -1,0 +1,75 @@
+[gd_resource type="Resource" script_class="PlayerTuning" format=3]
+
+[ext_resource type="Script" path="res://actors/player/player_tuning.gd" id="1"]
+[ext_resource type="Script" path="res://combat/attack_data.gd" id="2"]
+
+[ext_resource type="Resource" path="res://data/skills/tone_thread.tres" id="3"]
+[ext_resource type="Resource" path="res://data/skills/cast_field.tres" id="4"]
+[ext_resource type="Resource" path="res://data/skills/pull_thread.tres" id="5"]
+[ext_resource type="Script" path="res://combat/skills/skill_data.gd" id="6"]
+
+[sub_resource type="Resource" id="hit1"]
+script = ExtResource("2")
+multiplier = 0.8
+swing_from = 110.0
+swing_to = -90.0
+swing_tilt = -12.0
+
+[sub_resource type="Resource" id="hit2"]
+script = ExtResource("2")
+multiplier = 0.9
+swing_from = -110.0
+swing_to = 90.0
+swing_tilt = 14.0
+
+[sub_resource type="Resource" id="hit3"]
+script = ExtResource("2")
+multiplier = 1.0
+startup = 0.12
+lunge = 1.6
+swing_from = 130.0
+swing_to = -110.0
+swing_tilt = 32.0
+
+[sub_resource type="Resource" id="hit4"]
+script = ExtResource("2")
+multiplier = 1.4
+composure = 16.0
+startup = 0.2
+active = 0.1
+recovery = 0.4
+chain_at = 0.7
+lunge = 2.0
+reach = 1.6
+radius = 1.8
+knockback = 7.0
+hit_stop = 0.09
+shake = 0.35
+heavy = true
+swing_from = -170.0
+swing_to = 170.0
+
+[sub_resource type="Resource" id="heavy"]
+script = ExtResource("2")
+multiplier = 1.8
+composure = 24.0
+startup = 0.45
+active = 0.1
+recovery = 0.42
+chain_at = 0.8
+lunge = 2.4
+reach = 1.7
+radius = 1.7
+knockback = 8.0
+hit_stop = 0.09
+shake = 0.4
+heavy = true
+swing_from = 160.0
+swing_to = -150.0
+swing_tilt = 62.0
+
+[resource]
+script = ExtResource("1")
+heavy_attack = SubResource("heavy")
+skills = Array[ExtResource("6")]([ExtResource("3"), ExtResource("4"), ExtResource("5")])
+combo = Array[ExtResource("2")]([SubResource("hit1"), SubResource("hit2"), SubResource("hit3"), SubResource("hit4")])

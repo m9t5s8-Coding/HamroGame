@@ -1,0 +1,141 @@
+{
+	"kite": {
+		"title": "The Kite on the Mast",
+		"xp": 1.0,
+		"next": "dry",
+		"steps": [
+			{
+				"text": "Nobody's kite is flying today. Ask Mira why.",
+				"event": "mira_intro",
+				"at": "npc:mira"
+			},
+			{
+				"text": "Free the kite from the mast rock. Stand in a Gale field to jump higher.",
+				"event": "kite_taken",
+				"at": [
+					33,
+					-28
+				]
+			},
+			{
+				"text": "Take the kite to Pell.",
+				"event": "kite_given",
+				"at": "npc:pell"
+			}
+		]
+	},
+	"dry": {
+		"title": "Sixty Dry Years",
+		"xp": 1.0,
+		"next": "hill",
+		"steps": [
+			{
+				"text": "Ask Jorun about the dry canal.",
+				"event": "jorun_canal",
+				"at": "npc:jorun"
+			},
+			{
+				"text": "Follow the canal north and clear the Puddlekins.",
+				"event": "camp:canal_low",
+				"at": [
+					2,
+					-62
+				]
+			},
+			{
+				"text": "Look at the broken sluice.",
+				"event": "testimony:sluice",
+				"at": [
+					-12,
+					-78
+				]
+			},
+			{
+				"text": "Clear the upper canal.",
+				"event": "camp:canal_high",
+				"at": [
+					8,
+					-104
+				]
+			},
+			{
+				"text": "Find where the canal begins.",
+				"event": "reach:source",
+				"at": [
+					-20,
+					-132
+				]
+			}
+		]
+	},
+	"hill": {
+		"title": "What the Hill Said",
+		"xp": 1.0,
+		"next": "first_bell",
+		"steps": [
+			{
+				"text": "Tell Jorun what is standing at the canal's source.",
+				"event": "jorun_gate",
+				"at": "npc:jorun"
+			},
+			{
+				"text": "Besa is the oldest person in Tolli. Ask what the hill said.",
+				"event": "testimony:besa",
+				"at": "npc:besa"
+			},
+			{
+				"text": "Go back and strike the gate.",
+				"event": "enter_gate",
+				"at": [
+					-20,
+					-134
+				]
+			}
+		]
+	},
+	"first_bell": {
+		"title": "The First Bell",
+		"xp": 0.5,
+		"next": "water",
+		"steps": [
+			{
+				"text": "Release the one who is tolling inside the gate.",
+				"event": "ondru_released",
+				"at": [
+					-20,
+					-134
+				]
+			}
+		]
+	},
+	"water": {
+		"title": "Water in Tolli",
+		"xp": 1.0,
+		"steps": [
+			{
+				"text": "Follow the water home, and find Mira.",
+				"event": "mira_water",
+				"at": "npc:mira"
+			}
+		]
+	},
+	"last_line": {
+		"title": "The Last Line",
+		"xp": 0.6,
+		"items": [
+			"reed_knot"
+		],
+		"steps": [
+			{
+				"text": "Ask who in Tolli remembers how the song ends.",
+				"event": "ending:*",
+				"count": 3
+			},
+			{
+				"text": "Tell Besa all three endings.",
+				"event": "song_whole",
+				"at": "npc:besa"
+			}
+		]
+	}
+}

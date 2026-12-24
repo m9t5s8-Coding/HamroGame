@@ -1,0 +1,31 @@
+{
+	"speaker": "Broken sluice",
+	"start": [
+		{
+			"go": "a"
+		}
+	],
+	"nodes": {
+		"a": {
+			"text": "The gate-wheel has been turned until the bronze sheared. Someone very strong closed this, and never meant to open it again.",
+			"choices": [
+				{
+					"text": "Look closer.",
+					"go": "b"
+				},
+				{
+					"text": "Leave it."
+				}
+			]
+		},
+		"b": {
+			"text": "Four words are scratched into the stone at shoulder height. A tall man's shoulder. \"HOLDING. TELL THEM. HOLDING.\"",
+			"do": "event:testimony:sluice",
+			"choices": [
+				{
+					"text": "Remember it."
+				}
+			]
+		}
+	}
+}

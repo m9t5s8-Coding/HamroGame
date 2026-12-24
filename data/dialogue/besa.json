@@ -1,0 +1,102 @@
+{
+	"speaker": "Nani Besa",
+	"start": [
+		{
+			"if": "quest:hill:1",
+			"go": "ask"
+		},
+		{
+			"if": "quest:last_line:1",
+			"go": "round"
+		},
+		{
+			"if": "quest:last_line:0",
+			"go": "song_wait"
+		},
+		{
+			"if": "done:kite & !done:last_line",
+			"go": "song"
+		},
+		{
+			"if": "done:water",
+			"go": "after"
+		},
+		{
+			"go": "idle"
+		}
+	],
+	"nodes": {
+		"ask": {
+			"text": "What the hill said? ...I was six. There was so much water. My father carried me up onto the mill roof, and he was shouting at the canal as if it could hear him.",
+			"choices": [
+				{
+					"text": "What stopped it?",
+					"go": "ask2"
+				}
+			]
+		},
+		"ask2": {
+			"text": "A man closed it. A big man, a bellringer. He went up there and shut the gates and rang, so that we would know it was holding. He rang all night. And in the morning... I don't know who I'm talking about. Who am I talking about?",
+			"do": "event:testimony:besa",
+			"choices": [
+				{
+					"text": "I think I'm about to meet him.",
+					"go": "ask3"
+				}
+			]
+		},
+		"ask3": {
+			"text": "Then tell him the roof held. He'd want to know that.",
+			"choices": [
+				{
+					"text": "I'll tell him."
+				}
+			]
+		},
+		"song": {
+			"text": "Have you noticed we never finish that song? Everyone hums it, and everyone stops. I'd like to hear the end again before I'm done.",
+			"choices": [
+				{
+					"text": "I'll ask around.",
+					"do": "quest:last_line"
+				},
+				{
+					"text": "Maybe later."
+				}
+			]
+		},
+		"song_wait": {
+			"text": "Somebody in the square will remember. They'll each tell you they're the only one who does.",
+			"choices": [
+				{
+					"text": "Goodbye."
+				}
+			]
+		},
+		"round": {
+			"text": "Three endings? \"The river comes back to the door... nobody slept till the morning... sing it again from the start...\" Oh! Oh, you clever thing. They're all right. It's a round. You were never meant to sing it alone.",
+			"do": "event:song_whole",
+			"choices": [
+				{
+					"text": "So that's why nobody could finish it."
+				}
+			]
+		},
+		"idle": {
+			"text": "Sit, sit. The fire's free and I've stories. I've half of a great many stories.",
+			"choices": [
+				{
+					"text": "Goodbye."
+				}
+			]
+		},
+		"after": {
+			"text": "His name was Ondru. I had it on the tip of my tongue for sixty years.",
+			"choices": [
+				{
+					"text": "Goodbye."
+				}
+			]
+		}
+	}
+}

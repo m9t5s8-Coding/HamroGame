@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://combat/skills/skill_data.gd" id="1"]
+[ext_resource type="Script" path="res://combat/skills/field_effect.gd" id="2"]
+
+[sub_resource type="Resource" id="effect"]
+script = ExtResource("2")
+
+[resource]
+script = ExtResource("1")
+id = &"cast_field"
+display_name = "Cast Field"
+aim = 0
+breath_cost = 25.0
+cooldown = 6.0
+cooldown_per_tone = true
+max_range = 12.0
+multiplier = 0.6
+composure = 6.0
+startup = 0.22
+recovery = 0.2
+effect = SubResource("effect")

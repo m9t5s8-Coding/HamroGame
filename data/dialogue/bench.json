@@ -1,0 +1,31 @@
+{
+	"speaker": "Kite Hill",
+	"start": [
+		{
+			"go": "a"
+		}
+	],
+	"nodes": {
+		"a": {
+			"text": "You can see the whole valley, and beyond the river a pale gap on the horizon where there ought to be a coast.",
+			"choices": [
+				{
+					"text": "Look closer.",
+					"go": "b"
+				},
+				{
+					"text": "Leave it."
+				}
+			]
+		},
+		"b": {
+			"text": "Two names are carved in the seat. One is Besa. The other has worn away, though the letters around it are sharp.",
+			"do": "event:testimony:bench",
+			"choices": [
+				{
+					"text": "Remember it."
+				}
+			]
+		}
+	}
+}

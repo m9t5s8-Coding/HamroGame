@@ -1,0 +1,26 @@
+{
+	"speaker": "The hearth",
+	"start": [
+		{
+			"go": "a"
+		}
+	],
+	"nodes": {
+		"a": {
+			"text": "The fire is warm, and someone has left the kettle on. Rest a while?",
+			"choices": [
+				{
+					"text": "Rest until morning.",
+					"do": "rest:7"
+				},
+				{
+					"text": "Rest until evening.",
+					"do": "rest:18.5"
+				},
+				{
+					"text": "Not now."
+				}
+			]
+		}
+	}
+}
