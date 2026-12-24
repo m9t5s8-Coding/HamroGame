@@ -14,6 +14,7 @@ const CAMPS: Array[Array] = [
 ]
 const STONES: Array[Array] = [
 	["hill", 111, -21, [0, 1, 2]], ["north", -72, -62, [2, 0, 1]], ["south", 72, 62, [1, 2, 0, 1]], ["terrace", -95, 62, [0, 2, 1, 2]],
+	["reeds", -50, 88, [2, 1, 0]], ["ridge", 66, -72, [1, 0, 2, 2]],
 ]
 
 @export var sky: WorldSky
@@ -25,6 +26,9 @@ var villagers: Dictionary[String, Villager] = {}
 var _terrain: ValleyTerrain
 var _kite: Node3D
 var _kite_use: Interactable
+var trade: TradeScreen
+var ride: CanalRide
+
 var _reached: Dictionary[String, bool] = {}
 
 
@@ -44,6 +48,16 @@ func _ready() -> void:
 	if Quests.active.is_empty() and not Quests.is_done("kite"):
 		Quests.start("kite")
 	hud.show_title("Dhunvale", "The valley that hums")
+	trade = TradeScreen.new()
+	trade.player = player
+	get_node(^"UI").add_child(trade)
+	hud.lesson = Tutorial.new()
+	hud.lesson.arena = self
+	add_child(hud.lesson)
+	Music.play(&"valley", 2)
+	_refresh()
+	if GameState.entry == &"canal":
+		_ride_home()
 
 
 func ground_at(point: Vector3) -> Vector3:
@@ -56,6 +70,25 @@ func _physics_process(_delta: float) -> void:
 		EventBus.happened.emit("reach:source")
 	player.can_glide = GameState.has_flag(&"kite_cloak") and _flat_distance(ValleyShape.KITE_HILL) < 62.0
 	_kite.rotation.z = 0.35 + sin(Time.get_ticks_msec() * 0.004) * 0.12
+
+
+func surface_at(point: Vector3) -> StringName:
+	if absf(point.z) < 1.8 and absf(point.x + 15.0) < 5.9:
+		return &"step_wood"
+	return &"step_dirt" if ValleyShape.path_distance(point.x, point.z) < 1.8 else &"step_grass"
+
+
+## The water carries the player from the gate to the village, once.
+func _ride_home() -> void:
+	GameState.entry = &"village"
+	ride = CanalRide.new()
+	ride.arena = self
+	add_child(ride)
+	hud.show_title("", "")
+	EventBus.notice.emit("%s  step off" % InputLabel.of(&"jump"))
+	await ride.finished
+	hud.show_title("Water in Tolli", "")
+	SaveGame.save()
 
 
 func _flat_distance(to: Vector2) -> float:
@@ -112,6 +145,21 @@ func _build_places() -> void:
 		Sfx.play(&"wind", player.global_position)
 		EventBus.happened.emit("kite_taken"))
 
+	for data: Array in [["west", -122, -22, 0.9, [&"twin_chime"], 60, 3], ["east", 122, 44, -2.2, [], 90, 6]]:
+		var chest := Chest.new()
+		chest.id = data[0]
+		chest.items.assign(data[4])
+		chest.chimes = data[5]
+		chest.dust = data[6]
+		chest.position = ValleyShape.ground(data[1], data[2])
+		chest.rotation.y = data[3]
+		add_child(chest)
+	_counter("Trade at Tam's stall", Vector3(10.2, ValleyShape.VILLAGE_HEIGHT, -8.0), TradeScreen.Mode.SHOP)
+	var bench_at := Vector3(6.4, ValleyShape.VILLAGE_HEIGHT, -17.2)
+	Props.box(self, Vector3(2.2, 0.9, 0.9), Props.TIMBER, bench_at)
+	Toon.part(self, Props.box_mesh(Vector3(0.6, 0.22, 0.3)), Color("5a6068"), bench_at + Vector3(-0.5, 1.0, 0))
+	Toon.part(self, Toon.cone(0.2, 0.09, 0.3), Props.BRONZE, bench_at + Vector3(0.5, 1.06, 0))
+	_counter("Work at the bench", bench_at, TradeScreen.Mode.BENCH)
 	_spot("Rest by the fire", Vector3(0, ValleyShape.VILLAGE_HEIGHT, 0), "res://data/dialogue/hearth.json")
 	var hall := Interactable.new()
 	hall.prompt = "Train in the Grey Cistern"
@@ -136,6 +184,14 @@ func _build_places() -> void:
 	_spot("Sit on the bench", bench, "res://data/dialogue/bench.json")
 
 
+func _counter(prompt: String, at: Vector3, mode: TradeScreen.Mode) -> void:
+	var spot := Interactable.new()
+	spot.prompt = prompt
+	spot.position = at
+	spot.interacted.connect(func(_who: Player) -> void: trade.open_as(mode))
+	add_child(spot)
+
+
 func _spot(prompt: String, at: Vector3, dialogue: String) -> void:
 	var spot := Interactable.new()
 	spot.prompt = prompt
@@ -150,6 +206,8 @@ func _refresh() -> void:
 	_terrain.set_canal_running(GameState.has_flag(&"ondru_released"))
 	var stuck := not GameState.has_flag(&"did:kite_taken")
 	_kite.visible = stuck
+	# The tune only finds its ending once the water is back.
+	Music.set_layer(2, GameState.has_flag(&"ondru_released"))
 	_kite_use.enabled = stuck
 
 
@@ -175,6 +233,9 @@ func _enter_gate() -> void:
 func _on_dialogue_action(action: String) -> void:
 	if action == "gate:enter":
 		_enter_gate()
+		return
+	if action.begins_with("trade:"):
+		trade.open_as(TradeScreen.Mode.SHOP if action == "trade:shop" else TradeScreen.Mode.BENCH)
 		return
 	if action.begins_with("rest:"):
 		_rest(float(action.trim_prefix("rest:")))

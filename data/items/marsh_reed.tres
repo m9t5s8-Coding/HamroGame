@@ -9,3 +9,4 @@ display_name = "Marsh Reed"
 description = "Hums faintly when the wind is right."
 kind = 0
 bonuses = Dictionary[StringName, int]({})
+price = 5

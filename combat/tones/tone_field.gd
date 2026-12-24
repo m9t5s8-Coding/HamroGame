@@ -17,6 +17,8 @@ static var _active: Array[ToneField] = []
 var tone := Tone.Type.TIDE
 var radius := 3.5
 var duration := 8.0
+## Trails fade by themselves and never push out a field the player cast.
+var is_trail := false
 
 var _age := 0.0
 var _disc: MeshInstance3D
@@ -26,17 +28,23 @@ static func active() -> Array[ToneField]:
 	return _active.duplicate()
 
 
-static func spawn(parent: Node, at: Vector3, type: Tone.Type, size := 3.5, lasts := 8.0) -> ToneField:
+static func spawn(parent: Node, at: Vector3, type: Tone.Type, size := 3.5, lasts := 8.0, trail := false) -> ToneField:
 	var field := ToneField.new()
 	field.tone = type
 	field.radius = size
 	field.duration = lasts
+	field.is_trail = trail
 	parent.add_child(field)
 	field.global_position = WaterPool.surface(at) + Vector3.UP * 0.03
 	_active.append(field)
-	if _active.size() > MAX_FIELDS:
-		_active[0].fade_now()
+	var laid := _active.filter(func(other: ToneField) -> bool: return not other.is_trail)
+	if not trail and laid.size() > (2 if GameState.perk(&"field_keep") > 0.0 else MAX_FIELDS):
+		laid[0].fade_now()
 	return field
+
+
+static func any_at(point: Vector3) -> bool:
+	return _active.any(func(field: ToneField) -> bool: return field.contains(point))
 
 
 static func find_at(point: Vector3, type: Tone.Type) -> ToneField:
@@ -70,7 +78,7 @@ func consume() -> void:
 
 func fade_now() -> void:
 	_active.erase(self)
-	_age = maxf(_age, duration - 0.4)
+	duration = minf(duration, _age + 0.4)
 
 
 func contains(point: Vector3) -> bool:

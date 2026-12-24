@@ -9,3 +9,4 @@ display_name = "Soft Copper"
 description = "Bends in the hand. Remembers the shape it had."
 kind = 0
 bonuses = Dictionary[StringName, int]({})
+price = 8

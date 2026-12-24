@@ -15,7 +15,7 @@ show() { grep -vE '^(Godot Engine.*)?$' "$out/$1" | head -60; }
 
 run rules 300 || { show rules; echo "Stopped: rules failed"; exit 1; }
 show rules
-groups=(movement combat magic enemies boss world camera valley story walk dungeon elites ondru)
+groups=(movement combat magic enemies boss world camera valley story walk dungeon elites ondru gear menus village answer)
 pids=()
 for g in "${groups[@]}"; do run "$g" 40000 & pids+=($!); done
 status=0

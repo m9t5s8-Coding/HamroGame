@@ -50,6 +50,9 @@ func _ready() -> void:
 	_place_player()
 	EventBus.dialogue_action.connect(_on_dialogue_action)
 	hud.show_title("Cistern of the First Bell", "One toll")
+	_place_chest("d01_school", Vector3(-22.0, HALL_BOTTOM, -38.6), 0.6, [&"borrowed_ember"], 40, 3)
+	_place_chest("d01_pools", Vector3(33.0, MIDDLE, -47.2), 0.9, [], 80, 6)
+	Music.play(&"cistern", 1)
 
 
 func ground_at(point: Vector3) -> Vector3:
@@ -70,7 +73,20 @@ func _place_player() -> void:
 	camera_rig.global_position = player.global_position
 
 
+func _place_chest(id: String, at: Vector3, yaw: float, items: Array[StringName], chimes: int, dust: int) -> void:
+	var chest := Chest.new()
+	chest.id = id
+	chest.items = items
+	chest.chimes = chimes
+	chest.dust = dust
+	chest.position = at
+	chest.rotation.y = yaw
+	add_child(chest)
+
+
 func _physics_process(delta: float) -> void:
+	# Each Echo Bell adds an instrument.
+	Music.set_layers(1 + bells.filter(func(bell: EchoBell) -> bool: return bell.is_awake()).size())
 	_keep_dry(delta)
 	_float_statue(delta)
 

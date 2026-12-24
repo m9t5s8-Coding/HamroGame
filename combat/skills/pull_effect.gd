@@ -20,3 +20,11 @@ func apply(player: Player, skill: SkillData, aim: SkillAim) -> void:
 		player.yank(gap.normalized(), maxf(gap.length() - stop_distance - 1.0, 0.0))
 	else:
 		target.yank_to(player.global_position + gap.normalized() * stop_distance)
+	var wide := GameState.perk(&"pull_wide")
+	if wide <= 0.0:
+		return
+	for other: Enemy in player.get_tree().get_nodes_in_group(&"enemies"):
+		if other != target and not other.is_heavy and other.global_position.distance_to(aim.point) < wide:
+			var offset := other.global_position - player.global_position
+			offset.y = 0.0
+			other.yank_to(player.global_position + offset.normalized() * stop_distance)

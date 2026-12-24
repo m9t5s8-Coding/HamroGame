@@ -218,6 +218,22 @@
 				"reply": "Thank you. I'll remember it."
 			},
 			{
+				"if": "quest:string:2",
+				"say": [
+					"My string! And you brought the bit the birds had tied a tune into. I can't read it. You keep that."
+				],
+				"do": "event:string_back",
+				"reply": "I'll look after it."
+			},
+			{
+				"if": "done:dry & !quest:last_line:0 & !did:string_asked",
+				"say": [
+					"You're heading out? Reedbacks in the south marsh have my good string. All of it. They use it for nests, and for shooting at me."
+				],
+				"do": "event:string_asked;quest:string",
+				"reply": "I'll get it back."
+			},
+			{
 				"if": "ondru_released",
 				"say": [
 					"Wet flour! Do you know how long it's been since I could complain about wet flour?",
@@ -243,7 +259,8 @@
 					"I hand-grind. Everyone hand-grinds. You should see our forearms."
 				]
 			}
-		]
+		],
+		"trade": "shop"
 	},
 	"oren": {
 		"name": "Oren",

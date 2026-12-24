@@ -10,6 +10,8 @@ signal clear_moment
 signal chord_formed(chord: ChordData)
 signal notice(text: String)
 signal item_gained(item: ItemData)
+## Anything else worth a line in the corner, such as chimes.
+signal gained(text: String)
 ## A path to a JSON conversation, or a ready-made Dictionary in the same shape.
 signal dialogue_requested(source: Variant)
 signal dialogue_action(action: String)

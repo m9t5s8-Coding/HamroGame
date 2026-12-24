@@ -6,6 +6,8 @@
 script = ExtResource("1")
 id = &"clapper_charm"
 display_name = "Clapper Charm"
-description = "From Ondru's bell. Parries send out a shockwave. +4 Resolve."
-kind = 1
-bonuses = Dictionary[StringName, int]({&"resolve": 4})
+description = "From inside a great bell. Your parries ring out and strike everything close."
+kind = 4
+perks = Dictionary[StringName, float]({&"parry_ring": 1.0})
+strength = 1.0
+price = 0

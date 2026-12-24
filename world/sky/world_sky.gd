@@ -147,5 +147,6 @@ func _build_rain() -> void:
 	_drops.emitting = false
 	add_child(_drops)
 	_rain_sound = AudioStreamPlayer.new()
+	_rain_sound.bus = &"Ambience"
 	_rain_sound.stream = Sfx.loop_stream(0.6)
 	add_child(_rain_sound)

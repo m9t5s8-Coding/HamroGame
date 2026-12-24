@@ -4,10 +4,16 @@ extends Node3D
 
 const STORM_REACH := 9.0
 const STORM_JUMPS := 5
+const SPREAD_TIME := 3.6
 
 var chord: ChordData
 var caster: Player
 var pulses := 0
+## Usually the Chord's own, larger when it spreads over a conducting pool.
+var radius := 4.0
+var duration := 6.0
+## Feet above this, measured from the field, are safe from its shock.
+var safe_height := 0.3
 
 var _age := 0.0
 var _next_pulse := 0.4
@@ -15,12 +21,15 @@ var _disc: MeshInstance3D
 var _clouds: Array[MeshInstance3D] = []
 
 
-static func spawn(parent: Node, at: Vector3, data: ChordData, by: Player) -> ChordField:
+static func spawn(parent: Node, at: Vector3, data: ChordData, by: Player, over: WaterPool = null) -> ChordField:
 	var field := ChordField.new()
+	field.radius = over.radius if over else data.radius
+	field.safe_height = 0.3 - over.depth if over else 0.3
+	field.duration = SPREAD_TIME if over else data.duration
 	field.chord = data
 	field.caster = by
 	parent.add_child(field)
-	field.global_position = at + Vector3.UP * 0.02
+	field.global_position = (WaterPool.surface(over.global_position) if over else at) + Vector3.UP * 0.02
 	Sfx.play(Tone.SOUNDS[data.a], at)
 	Sfx.play(Tone.SOUNDS[data.b], at)
 	EventBus.chord_formed.emit(data)
@@ -39,7 +48,7 @@ func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_to_group(&"chords")
 	var plane := PlaneMesh.new()
-	plane.size = Vector2.ONE * chord.radius * 2.0
+	plane.size = Vector2.ONE * radius * 2.0
 	var material := ShaderMaterial.new()
 	material.shader = chord.shader
 	material.render_priority = 1
@@ -53,14 +62,14 @@ func _ready() -> void:
 
 func contains(point: Vector3, height := 2.0) -> bool:
 	var offset := point - global_position
-	return Vector2(offset.x, offset.z).length() <= chord.radius and offset.y < height
+	return Vector2(offset.x, offset.z).length() <= radius and offset.y < height
 
 
 func _physics_process(delta: float) -> void:
 	_age += delta
-	if _age >= chord.duration:
+	if _age >= duration:
 		queue_free()
-	elif _age >= _next_pulse and _age < chord.duration - 0.2:
+	elif _age >= _next_pulse and _age < duration - 0.2:
 		_next_pulse += chord.interval
 		pulses += 1
 		match chord.behaviour:
@@ -76,7 +85,7 @@ func _pulse() -> void:
 			enemy.soak(1.5)
 			_shock(enemy)
 	# A jump clears the pulse.
-	if caster and contains(caster.global_position, 0.3):
+	if caster and contains(caster.global_position, safe_height):
 		var hit := HitInfo.new()
 		hit.source = self
 		hit.unblockable = true
@@ -124,7 +133,7 @@ func _build_clouds() -> void:
 		puff.mesh = Toon.sphere(randf_range(0.7, 1.2))
 		puff.material_override = material
 		puff.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var around := Vector2.from_angle(TAU * i / 11.0) * chord.radius * randf_range(0.35, 0.95)
+		var around := Vector2.from_angle(TAU * i / 11.0) * radius * randf_range(0.35, 0.95)
 		puff.position = Vector3(around.x, randf_range(0.4, 1.0), around.y)
 		add_child(puff)
 		_clouds.append(puff)
@@ -132,7 +141,7 @@ func _build_clouds() -> void:
 
 func _process(_delta: float) -> void:
 	var grow := ease(clampf(_age / 0.2, 0.0, 1.0), 0.3)
-	var strength := clampf((chord.duration - _age) / 0.4, 0.0, 1.0)
+	var strength := clampf((duration - _age) / 0.4, 0.0, 1.0)
 	_disc.scale = Vector3(grow, 1.0, grow)
 	_disc.set_instance_shader_parameter("strength", strength)
 	if chord.behaviour != ChordData.Behaviour.VEIL:

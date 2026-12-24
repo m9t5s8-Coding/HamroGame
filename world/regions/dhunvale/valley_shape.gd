@@ -22,7 +22,8 @@ const CANAL_WATER := 0.9
 const FLATS: Array[Vector3] = [
 	Vector3(-20, -132, 11), Vector3(2, -62, 13), Vector3(8, -104, 13), Vector3(-85, 15, 14),
 	Vector3(45, 92, 15), Vector3(76, 98, 13), Vector3(105, -15, 11), Vector3(-72, -62, 7),
-	Vector3(72, 62, 7), Vector3(-95, 62, 7), Vector3(31, -26, 9),
+	Vector3(72, 62, 7), Vector3(-95, 62, 7), Vector3(31, -26, 9), Vector3(-50, 88, 7), Vector3(66, -72, 7),
+	Vector3(-122, -22, 5), Vector3(122, 44, 5),
 ]
 const PATHS: Array[Array] = [
 	[Vector2(0, 0), Vector2(-4.5, -9), Vector2(-7.5, -18), Vector2(-8, -36), Vector2(-4, -60), Vector2(2, -90), Vector2(-6, -118), Vector2(-20, -134)],

@@ -2,9 +2,9 @@
 
 Anime-style 3D action RPG in Godot 4.7. Design documents: [GameDesign/](GameDesign/README.md).
 
-**Current stage: Phase 4** — the valley of Dhunvale with its story, and the first full dungeon, Cistern of the
-First Bell: bells that move water, a raft, currents, a three-pool puzzle, a secret room, checkpoints, the
-Verdigris Warden, the Sluice Twins and the complete three-phase fight with Ondru.
+**Current stage: Phase 5, the complete small game** — the valley of Dhunvale with its story, the dungeon Cistern
+of the First Bell with its boss Ondru, equipment, relics, a nine-node talent tree, a shop and workbench, layered
+music, a tutorial, and settings for difficulty, sound, picture, camera, accessibility and keys.
 The game saves by itself at quest steps, when resting and when passing through gates.
 
 ## Controls
@@ -27,7 +27,8 @@ Testing keys: 1 spawn enemy, 2 slow motion, 3 no damage, 4 show hit areas, 5 ref
 | Play | `godot --path .` |
 | Edit | `godot -e --path .` |
 | Test | `./tests/run.sh` |
-| Screenshots | `godot --path . res://tests/screenshot_tour.tscn -- /absolute/folder` (add `boss`, `valley` or `dungeon` for other places) |
+| Music | `python3 tools/bake_music.py` rebuilds `audio/music` (needs numpy and ffmpeg) |
+| Screenshots | `godot --path . res://tests/screenshot_tour.tscn -- /absolute/folder` (add `boss`, `valley`, `dungeon` or `menus` for other places) |
 
 ## Where to tune the feel
 

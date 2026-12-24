@@ -8,6 +8,8 @@ const FAR_AWAY := 70.0
 var schedule: Array = []
 var rain_place := ""
 var lines: Array = []
+## "shop" adds a choice that opens the stall.
+var trade := ""
 var pace := WALK
 
 var _place := ""
@@ -33,6 +35,7 @@ func setup(id: String, data: Dictionary) -> void:
 	schedule = data.schedule
 	rain_place = data.get("rain", "")
 	lines = data.get("lines", [])
+	trade = data.get("trade", "")
 
 
 func _ready() -> void:
@@ -148,6 +151,8 @@ func _talk() -> void:
 		var turn: int = _told.get(i, 0)
 		_told[i] = turn + 1
 		var node := {"text": group.say[turn % group.say.size()], "choices": [{"text": group.get("reply", "Goodbye.")}]}
+		if trade:
+			node.choices.append({"text": "Show me what you have.", "do": "trade:" + trade})
 		if group.has("do"):
 			node["do"] = group["do"]
 		EventBus.dialogue_requested.emit({"speaker": display_name, "start": [{"go": "only"}], "nodes": {"only": node}})

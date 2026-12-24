@@ -13,6 +13,8 @@ func _ready() -> void:
 		_out = args[0]
 	if args.size() > 1 and args[1] == "boss":
 		await _boss()
+	elif args.size() > 1 and args[1] == "menus":
+		await _menus()
 	elif args.size() > 1 and args[1] == "dungeon":
 		await _dungeon()
 	elif args.size() > 1 and args[1] == "valley":
@@ -88,6 +90,67 @@ func _cistern() -> void:
 	await RenderingServer.frame_post_draw
 	await _shot("14_character")
 	(arena.get_node(^"UI/Character") as CharacterScreen)._set_open(false)
+
+
+func _menus() -> void:
+	var valley := _open("res://world/regions/dhunvale/dhunvale.tscn") as Dhunvale
+	valley.sky.run_clock = false
+	GameState.hour = 10.0
+	await _wait(2.5)
+	await _shot("60_hint")
+	for id in ItemDatabase.ITEMS.map(func(item: ItemData) -> StringName: return item.id):
+		GameState.items[id] = 3
+	GameState.chimes = 420
+	GameState.dust = 12
+	GameState.points = 6
+	GameState.skill_points = 4
+	GameState.learn(&"wide_warp")
+	GameState.learn(&"snag")
+	GameState.wear(&"verdigris_halberd")
+	GameState.wear(&"kite_cloak")
+	var screen := valley.get_node(^"UI/Character") as CharacterScreen
+	screen.set_open(true)
+	for i in 3:
+		screen.show_tab(i)
+		await _wait(0.3)
+		await _shot("6%d_character" % (i + 1))
+	screen.set_open(false)
+	for mode: TradeScreen.Mode in [TradeScreen.Mode.SHOP, TradeScreen.Mode.BENCH]:
+		valley.trade.open_as(mode)
+		await _wait(0.3)
+		await _shot("6%d_trade" % (4 + mode))
+		valley.trade.set_open(false)
+	valley.hud._set_paused(true)
+	await _wait(0.3)
+	await _shot("66_pause")
+	valley.hud._menu.visible = false
+	valley.hud._menu._settings.set_open(true)
+	await _wait(0.3)
+	await _shot("67_settings")
+	valley.hud._menu._settings.tab = 4
+	valley.hud._menu._settings.refresh()
+	get_window().content_scale_factor = 1.3
+	await _wait(0.3)
+	await _shot("68_keys_large")
+	get_window().content_scale_factor = 1.0
+	valley.hud._menu._settings.set_open(false)
+	valley.hud._set_paused(false)
+	for spot: Array in [["69_bench", 6.4, -14.2, 0.0], ["70_stall", 7.0, -5.0, -0.8], ["71_chest", -120.0, -19.0, 0.6]]:
+		valley.player.place_at(ValleyShape.ground(spot[1], spot[2]) + Vector3.UP * 0.1, spot[3])
+		valley.camera_rig.yaw = spot[3]
+		valley.camera_rig.pitch = -0.3
+		valley.camera_rig.global_position = valley.player.global_position
+		await _wait(0.8)
+		await _shot(spot[0])
+	GameState.set_flag(&"ondru_released")
+	valley._ride_home()
+	await _wait(6.0)
+	await _shot("72_ride")
+	valley.queue_free()
+	await _wait(0.2)
+	add_child(load("res://world/regions/ondru_chamber.tscn").instantiate())
+	await _wait(1.5)
+	await _shot("73_last_bell")
 
 
 func _dungeon() -> void:

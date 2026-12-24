@@ -15,6 +15,8 @@ static var _pools: Array[WaterPool] = []
 		depth = value
 		if _sheet:
 			_sheet.position.y = value
+## Volt here runs across the whole pool instead of one circle.
+@export var conducts := false
 ## Off where a larger sheet, such as the river, is drawn separately.
 @export var show_sheet := true
 

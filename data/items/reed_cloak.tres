@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://systems/inventory/item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"reed_cloak"
+display_name = "Reed Cloak"
+description = "Rustles when you run. Dashing costs 25% less stamina."
+kind = 3
+perks = Dictionary[StringName, float]({&"dash_saving": 0.25})
+strength = 1.0
+price = 150
+tint = Color(0.659, 0.722, 0.471, 1)

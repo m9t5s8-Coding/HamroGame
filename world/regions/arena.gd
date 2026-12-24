@@ -21,6 +21,7 @@ var _leaving := false
 
 
 func _ready() -> void:
+	GameFeel.base_time_scale = Settings.num("game_speed")
 	EventBus.player_died.connect(_on_player_died)
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -45,6 +46,11 @@ func ground_at(point: Vector3) -> Vector3:
 	return Vector3(point.x, 0.0, point.z)
 
 
+## Which footstep sound the ground makes.
+func surface_at(_point: Vector3) -> StringName:
+	return &"step_stone"
+
+
 func travel(path: String, entry: StringName = &"") -> void:
 	if _leaving or path.is_empty():
 		return
@@ -66,7 +72,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		spawn_enemy(ground_at(spot) + Vector3.UP * 0.3, ENEMIES[_next_debug_enemy])
 		_next_debug_enemy = (_next_debug_enemy + 1) % ENEMIES.size()
 	elif event.is_action_pressed(&"debug_slow"):
-		GameFeel.base_time_scale = 0.3 if GameFeel.base_time_scale == 1.0 else 1.0
+		GameFeel.base_time_scale = 0.3 if GameFeel.base_time_scale > 0.5 else Settings.num("game_speed")
 	elif event.is_action_pressed(&"debug_god"):
 		player.god_mode = not player.god_mode
 	elif event.is_action_pressed(&"debug_hits"):

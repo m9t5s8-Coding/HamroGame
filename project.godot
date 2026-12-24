@@ -17,8 +17,10 @@ config/features=PackedStringArray("4.7", "Forward Plus")
 [autoload]
 
 EventBus="*res://autoload/event_bus.gd"
+Settings="*res://systems/settings/settings.gd"
 GameFeel="*res://autoload/game_feel.gd"
 Sfx="*res://autoload/sfx.gd"
+Music="*res://autoload/music.gd"
 GameState="*res://autoload/game_state.gd"
 Quests="*res://autoload/quests.gd"
 

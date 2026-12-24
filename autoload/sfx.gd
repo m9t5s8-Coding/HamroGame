@@ -8,10 +8,31 @@ const VOICES := 16
 var _streams: Dictionary[StringName, AudioStreamWAV] = {}
 var _players: Array[AudioStreamPlayer3D] = []
 var _next := 0
+var _ui: AudioStreamPlayer
+
+## Warnings also reach players through captions.
+signal played(id: StringName, at: Vector3)
 
 
 func _ready() -> void:
+	_ui = AudioStreamPlayer.new()
+	_ui.bus = &"SFX"
+	_ui.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(_ui)
 	_streams = {
+		&"step_grass": _make(0.13, func(t: float, n: float) -> float: return n * 0.5 * sin(PI * t / 0.13), 0.35),
+		&"step_dirt": _make(0.1, func(t: float, n: float) -> float: return (n * 0.5 + sin(TAU * 95.0 * t) * 0.5) * exp(-t * 45.0), 0.3),
+		&"step_stone": _make(0.09, func(t: float, n: float) -> float: return (n * 0.5 + sin(TAU * 210.0 * t) * 0.35) * exp(-t * 60.0), 0.7),
+		&"step_wood": _make(0.12, func(t: float, n: float) -> float: return (n * 0.25 + sin(TAU * 140.0 * t) * 0.7) * exp(-t * 42.0), 0.4),
+		&"step_water": _make(0.24, func(t: float, n: float) -> float:
+			return n * 0.55 * exp(-t * 16.0) + sin(TAU * (500.0 + 900.0 * t) * t) * 0.12 * exp(-t * 20.0), 0.25),
+		&"ui_move": _make(0.05, func(t: float, _n: float) -> float: return sin(TAU * 660.0 * t) * 0.18 * exp(-t * 80.0)),
+		&"ui_ok": _make(0.16, func(t: float, _n: float) -> float: return sin(TAU * (620.0 if t < 0.05 else 930.0) * t) * 0.3 * exp(-t * 18.0)),
+		&"ui_no": _make(0.2, func(t: float, _n: float) -> float: return sin(TAU * (330.0 if t < 0.07 else 240.0) * t) * 0.35 * exp(-t * 14.0)),
+		&"coin": _make(0.4, func(t: float, _n: float) -> float:
+			return (sin(TAU * 1480.0 * t) + sin(TAU * 2220.0 * maxf(t - 0.07, 0.0))) * 0.22 * exp(-t * 11.0)),
+		&"craft": _make(0.6, func(t: float, n: float) -> float:
+			return (sin(TAU * 820.0 * t) * 0.4 + sin(TAU * 2130.0 * t) * 0.2 + n * 0.2 * exp(-t * 60.0)) * exp(-fmod(t, 0.2) * 22.0)),
 		&"swing": _make(0.16, func(t: float, n: float) -> float: return n * sin(PI * t / 0.16) * 0.35, 0.25),
 		&"hit": _make(0.16, func(t: float, n: float) -> float:
 			return (sin(TAU * (190.0 - 500.0 * t) * t) * 0.8 + n * 0.5 * exp(-t * 70.0)) * exp(-t * 26.0)),
@@ -48,6 +69,7 @@ func _ready() -> void:
 	}
 	for i in VOICES:
 		var player := AudioStreamPlayer3D.new()
+		player.bus = &"SFX"
 		player.unit_size = 9.0
 		player.max_distance = 60.0
 		add_child(player)
@@ -58,10 +80,18 @@ func play(id: StringName, at: Vector3, volume_db := 0.0, pitch := 1.0) -> void:
 	var player := _players[_next]
 	_next = (_next + 1) % VOICES
 	player.stream = _streams[id]
+	played.emit(id, at)
 	player.global_position = at
 	player.volume_db = volume_db
 	player.pitch_scale = pitch * randf_range(0.95, 1.05)
 	player.play()
+
+
+## For menus: not placed in the world, and heard while paused.
+func ui(id: StringName, volume_db := -6.0) -> void:
+	_ui.stream = _streams[id]
+	_ui.volume_db = volume_db
+	_ui.play()
 
 
 ## Endless noise, for rain and running water.

@@ -9,3 +9,4 @@ display_name = "River Clay"
 description = "Cool and heavy. The potters of Tolli swear by it."
 kind = 0
 bonuses = Dictionary[StringName, int]({})
+price = 5

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://systems/inventory/item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"twin_chime"
+display_name = "Twin Chime"
+description = "Two bells, one a little flat. Hits give back more Breath."
+kind = 2
+perks = Dictionary[StringName, float]({&"breath_hit": 3.0})
+strength = 1.03
+price = 0
+tint = Color(0.561, 0.851, 0.824, 1)

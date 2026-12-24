@@ -1,6 +1,6 @@
 class_name CharacterScreen
-extends Control
-## Attributes on the left, items and charms on the right. Pauses the game while open.
+extends MenuScreen
+## Three tabs: attributes, equipment and the talent tree.
 
 const EXPLAIN: Dictionary[StringName, String] = {
 	&"vigor": "Health",
@@ -10,146 +10,136 @@ const EXPLAIN: Dictionary[StringName, String] = {
 	&"resolve": "Defence and stamina",
 }
 
-@export var player: Player
-
-var is_open := false
-
-var _summary: Label
-var _attributes: VBoxContainer
-var _items: VBoxContainer
-var _hint: Label
-
-
-func _ready() -> void:
-	process_mode = Node.PROCESS_MODE_ALWAYS
-	theme = UiTheme.build()
-	visible = false
-	var shade := ColorRect.new()
-	shade.color = Color(0.05, 0.07, 0.13, 0.65)
-	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(shade)
-	var centre := CenterContainer.new()
-	centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(centre)
-	var panel := PanelContainer.new()
-	centre.add_child(panel)
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override(&"separation", 18)
-	panel.add_child(column)
-	_summary = Label.new()
-	_summary.add_theme_color_override(&"font_color", UiTheme.GOLD)
-	column.add_child(_summary)
-	var halves := HBoxContainer.new()
-	halves.add_theme_constant_override(&"separation", 50)
-	column.add_child(halves)
-	_attributes = VBoxContainer.new()
-	_attributes.custom_minimum_size = Vector2(560, 380)
-	halves.add_child(_attributes)
-	_items = VBoxContainer.new()
-	_items.custom_minimum_size = Vector2(600, 380)
-	halves.add_child(_items)
-	_hint = Label.new()
-	_hint.text = "I or Esc  close"
-	_hint.modulate.a = 0.7
-	column.add_child(_hint)
+var tab := 0
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"character"):
 		if is_open:
-			_set_open(false)
+			set_open(false)
 		elif not get_tree().paused and player.state not in [Player.State.TALK, Player.State.DEAD]:
-			_set_open(true)
-	elif is_open and event.is_action_pressed(&"pause"):
-		_set_open(false)
+			set_open(true)
+		else:
+			return
+		get_viewport().set_input_as_handled()
 	else:
-		return
-	get_viewport().set_input_as_handled()
+		super(event)
 
 
-func _set_open(open: bool) -> void:
-	is_open = open
-	visible = open
-	get_tree().paused = open
-	if DisplayServer.get_name() != "headless":
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if open else Input.MOUSE_MODE_CAPTURED
-	if open:
-		refresh()
+func set_open(open: bool) -> void:
+	super(open)
+	if not open:
+		SaveGame.save()
 
 
-func refresh(focus_row := 0) -> void:
+func show_tab(index: int) -> void:
+	tab = index
+	refresh()
+
+
+func _fill() -> void:
 	var need := StatCurves.xp_to_next(GameState.level)
 	var xp := "highest level for now" if GameState.level >= GameState.MAX_LEVEL else "%d / %d XP" % [GameState.xp, need]
-	_summary.text = "Level %d Weaver      %s      Health %d      Power %d      Defence %d" % [
-		GameState.level, xp, GameState.max_health(), GameState.power(), GameState.defence()]
-	_empty(_attributes)
-	_empty(_items)
+	_title.text = "Level %d Weaver    %s    Health %d    Power %d    Defence %d    %d chimes    %d dust" % [
+		GameState.level, xp, GameState.max_health(), GameState.power(), GameState.defence(), GameState.chimes, GameState.dust]
+	_show_tabs(["Self  (%d)" % GameState.points, "Gear", "Threads  (%d)" % GameState.skill_points], tab, show_tab)
+	match tab:
+		0: _fill_self()
+		1: _fill_gear()
+		2: _fill_tree()
 
-	_label(_attributes, "Attributes      %d points to spend" % GameState.points, UiTheme.GOLD)
-	var row := 0
-	var first: Button = null
+
+func _fill_self() -> void:
+	_label(_body, "%d points to spend" % GameState.points, UiTheme.GOLD)
 	for attribute in GameState.ATTRIBUTES:
-		var button := Button.new()
-		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		button.text = "+  %s  %d     %s" % [attribute.capitalize(), GameState.attributes[attribute], EXPLAIN[attribute]]
-		button.disabled = GameState.points <= 0
-		button.pressed.connect(_spend.bind(attribute, row))
-		_attributes.add_child(button)
-		if row == focus_row and not button.disabled:
-			first = button
-		row += 1
-	var reset := Button.new()
-	reset.text = "Take all points back (free)"
-	reset.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	reset.pressed.connect(func() -> void:
+		var text := "+  %s  %d     %s" % [attribute.capitalize(), GameState.attributes[attribute], EXPLAIN[attribute]]
+		if GameState.points > 0:
+			text += "     " + _preview(attribute)
+		_button(_body, text, func() -> void:
+			GameState.spend_point(attribute)
+			refresh(true), GameState.points <= 0)
+	_button(_body, "Take all points back (free)", func() -> void:
 		GameState.respec()
 		refresh())
-	_attributes.add_child(reset)
-
-	_label(_items, "Charms      %d of %d worn" % [GameState.charms.size(), GameState.CHARM_SLOTS], UiTheme.GOLD)
-	_list_items(ItemData.Kind.CHARM, "None yet. Enemies sometimes drop them.")
-	_label(_items, "Materials      crafting comes later", UiTheme.GOLD)
-	_list_items(ItemData.Kind.MATERIAL, "None yet.")
-	(first if first else reset).grab_focus()
 
 
-func _list_items(kind: ItemData.Kind, empty_text: String) -> void:
-	var found := false
-	for id in GameState.items:
-		var item := ItemDatabase.get_item(id)
-		if item.kind != kind:
-			continue
-		found = true
-		if kind == ItemData.Kind.CHARM:
-			var button := Button.new()
-			button.text = "%s  %s\n     %s" % ["[worn]" if GameState.has_charm(id) else "[wear]", item.display_name, item.description]
-			button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			button.add_theme_font_size_override(&"font_size", 22)
-			button.pressed.connect(func() -> void:
-				if not GameState.toggle_charm(id):
-					Sfx.play(&"clang", player.global_position, -10.0)
-				refresh())
-			_items.add_child(button)
-		else:
-			_label(_items, "%s  x%d" % [item.display_name, GameState.items[id]])
-	if not found:
-		_label(_items, empty_text)
+## What one more point would do.
+func _preview(attribute: StringName) -> String:
+	var gain := StatCurves.soft_cap(GameState.attributes[attribute] + 1) - StatCurves.soft_cap(GameState.attributes[attribute])
+	if attribute == &"vigor":
+		return "next: +%d health" % roundi(StatCurves.health(GameState.level) * gain * 0.01)
+	return "next: +%.1f%%" % gain
 
 
-func _spend(attribute: StringName, row: int) -> void:
-	GameState.spend_point(attribute)
-	refresh(row)
+func _fill_gear() -> void:
+	var sections: Array[Array] = [
+		[ItemData.Kind.WEAPON, "Instrument", ""], [ItemData.Kind.CLOAK, "Cloak", ""],
+		[ItemData.Kind.CHARM, "Charms      %d of %d worn" % [GameState.charms.size(), GameState.CHARM_SLOTS], "None yet. Enemies sometimes drop them."],
+		[ItemData.Kind.RELIC, "Relics      %d of %d worn" % [GameState.relics.size(), GameState.RELIC_SLOTS], "None yet. Look for chests."],
+		[ItemData.Kind.MATERIAL, "Materials", "None yet."]]
+	for section in sections:
+		_label(_body, section[1], UiTheme.GOLD)
+		var found := false
+		for id in GameState.items:
+			var item := ItemDatabase.get_item(id)
+			if item.kind != section[0]:
+				continue
+			found = true
+			if item.kind == ItemData.Kind.MATERIAL:
+				_label(_body, "%s  x%d" % [item.display_name, GameState.items[id]])
+				continue
+			var plus := "  +%d" % GameState.plus(id) if GameState.plus(id) else ""
+			_button(_body, "%s  %s%s%s\n     %s" % ["[worn]" if GameState.is_worn(id) else "[wear]", item.display_name, plus,
+					_compare(item), item.description], func() -> void:
+				if not GameState.wear(id):
+					Sfx.ui(&"ui_no")
+				refresh(true))
+		if not found:
+			_label(_body, section[2])
 
 
-func _label(parent: Node, text: String, colour := UiTheme.PAPER) -> void:
-	var label := Label.new()
-	label.text = text
-	label.add_theme_color_override(&"font_color", colour)
-	parent.add_child(label)
+func _compare(item: ItemData) -> String:
+	if GameState.is_worn(item.id):
+		return ""
+	if item.kind == ItemData.Kind.WEAPON:
+		return "     Power %d -> %d" % [GameState.power(), GameState.power() / GameState.strength_of(GameState.weapon) * GameState.strength_of(item.id)]
+	if item.kind == ItemData.Kind.CLOAK:
+		return "     Defence %d -> %d" % [GameState.defence(), GameState.defence() / GameState.strength_of(GameState.cloak) * GameState.strength_of(item.id)]
+	return ""
 
 
-func _empty(box: Node) -> void:
-	for child in box.get_children():
-		box.remove_child(child)
-		child.queue_free()
+func _fill_tree() -> void:
+	_label(_body, "%d thread points. Each one needs the thread above it." % GameState.skill_points, UiTheme.GOLD)
+	var columns := HBoxContainer.new()
+	columns.add_theme_constant_override(&"separation", 18)
+	_body.add_child(columns)
+	for branch in TalentTree.BRANCHES.size():
+		var column := VBoxContainer.new()
+		column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		column.add_theme_constant_override(&"separation", 4)
+		columns.add_child(column)
+		_label(column, TalentTree.BRANCHES[branch], UiTheme.GOLD).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		for id in TalentTree.NODES:
+			var node := TalentTree.NODES[id]
+			if node[0] != branch:
+				continue
+			var known := GameState.talents.has(id)
+			var before := TalentTree.needs(id)
+			var open := not known and (before == &"" or GameState.talents.has(before))
+			if node[1] > 0:
+				var thread := ColorRect.new()
+				thread.color = UiTheme.GOLD if known else Color(UiTheme.PAPER, 0.25)
+				thread.custom_minimum_size = Vector2(4, 16)
+				thread.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+				column.add_child(thread)
+			var button := _button(column, "%s   %s\n%s" % [node[2], "woven" if known else "cost %d" % node[3], node[6]], func() -> void:
+				if not GameState.learn(id):
+					Sfx.ui(&"ui_no")
+				refresh(true), not open and not known)
+			button.custom_minimum_size.y = 112
+			button.add_theme_font_size_override(&"font_size", 21)
+			if known:
+				button.add_theme_stylebox_override(&"normal", UiTheme.box(Color(UiTheme.GOLD, 0.16), UiTheme.GOLD, 2, 8))
+	_button(_body, "Unpick every thread (free)", func() -> void:
+		GameState.unlearn_all()
+		refresh())

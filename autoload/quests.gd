@@ -121,6 +121,7 @@ func _finish(id: String) -> void:
 	active.erase(id)
 	GameState.set_flag(StringName("done:" + id))
 	GameState.add_xp_share(quest.get("xp", 0.5))
+	GameState.add_chimes(40 + 10 * GameState.level)
 	for item: String in quest.get("items", []):
 		GameState.add_item(StringName(item))
 	EventBus.notice.emit("Finished: " + quest.title)

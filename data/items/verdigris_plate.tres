@@ -6,5 +6,6 @@
 script = ExtResource("1")
 id = &"verdigris_plate"
 display_name = "Verdigris Plate"
-description = "Green armour, still cold. A smith could use it."
+description = "Green armour, still cold. Jorun's bench could use it."
 kind = 0
+price = 40

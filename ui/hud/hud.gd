@@ -9,33 +9,35 @@ const HEALTH := Color("e4572e")
 const BREATH := Color("2ea8e0")
 const STAMINA := Color("f2c14e")
 const COMPOSURE := UiTheme.GOLD
-const SKILL_KEYS: Array[String] = ["Q", "E", "R"]
-
-const CONTROLS := """WASD move      Mouse look      Space jump
-Shift  dash, hold to sprint
-Left click  attack      Hold right click  heavy
-F  guard, tap just before a hit to parry
-Q  Tone Thread     E  Cast Field     R  Pull Thread
-Tab  change Tone      Ctrl  Loom Step
-V  flask      C  talk / use      I  character
-Middle click or T  lock on      Esc  pause
+const SKILL_ACTIONS: Array[StringName] = [&"skill_1", &"skill_2", &"skill_3"]
+const CONTROLS := """{move}  move      {jump}  jump
+{dash}  dash, hold to sprint
+{attack}  attack      Hold {heavy}  heavy
+{guard}  guard, tap just before a hit to parry
+{skill_1}  Tone Thread   {skill_2}  Cast Field   {skill_3}  Pull Thread
+{swap_tone}  change Tone      {loom_step}  Loom Step
+{flask}  flask    {interact}  talk / use    {character}  character
+{lock_on}  lock on      Esc  menu
 
 Testing:  1 enemy   2 slow   3 no damage
 4 hit areas   5 refill   6 travel   7 level up
 8 later in the day   9 rain
 Backspace  restart            H  hide this"""
+## Sounds that mean danger, for captions.
+const CAPTIONS: Dictionary[StringName, String] = {&"tell": "quick warning", &"tell_heavy": "deep warning", &"toll": "a great bell tolls"}
 
 @export var player: Player
 @export var camera_rig: CameraRig
 
 var boss: Enemy
+var lesson: Tutorial
 ## Pictures and tests turn this off.
 static var pause_when_unfocused := true
 
 var _shown_health := 1.0
 var _numbers: Array[Dictionary] = []
 var _feed: Array[Dictionary] = []
-static var _show_help := true
+static var _show_help := false
 var _death_time := 0.0
 var _notice := ""
 var _notice_time := 0.0
@@ -46,6 +48,9 @@ var _fade := 1.0
 var _fade_to := 0.0
 var _xp_time := 0.0
 var _paused_here := false
+var _menu: PauseMenu
+var _caption := ""
+var _caption_time := 0.0
 
 
 func _ready() -> void:
@@ -55,7 +60,17 @@ func _ready() -> void:
 	EventBus.chord_formed.connect(func(chord: ChordData) -> void: _say(chord.display_name))
 	EventBus.notice.connect(_say)
 	EventBus.item_gained.connect(func(item: ItemData) -> void: _feed.append({"text": "+ " + item.display_name, "age": 0.0}))
-	GameState.levelled_up.connect(func(level: int) -> void: _feed.append({"text": "Level %d   (I to spend points)" % level, "age": 0.0}))
+	EventBus.gained.connect(func(text: String) -> void: _feed.append({"text": text, "age": 0.0}))
+	Sfx.played.connect(_on_sound)
+	_menu = PauseMenu.new()
+	_menu.player = player
+	add_child(_menu)
+	_menu.closed.connect(func() -> void: _paused_here = false)
+	_menu.character_wanted.connect(func() -> void:
+		var screen := get_node_or_null(^"../Character") as CharacterScreen
+		if screen:
+			screen.set_open(true))
+	GameState.levelled_up.connect(func(level: int) -> void: _feed.append({"text": "Level %d   (%s to spend points)" % [level, InputLabel.of(&"character")], "age": 0.0}))
 	GameState.changed.connect(func() -> void: _xp_time = 4.0)
 
 
@@ -77,12 +92,6 @@ func fade_out() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"pause") and (_paused_here or not get_tree().paused):
 		_set_paused(not _paused_here)
-	elif event.is_action_pressed(&"skill_1") and _paused_here:
-		SaveGame.save()
-		get_tree().paused = false
-		get_tree().change_scene_to_file("res://ui/screens/title.tscn")
-	elif event.is_action_pressed(&"attack") and _paused_here:
-		_set_paused(false)
 	elif event.is_action_pressed(&"debug_help"):
 		_show_help = not _show_help
 	else:
@@ -95,12 +104,23 @@ func _notification(what: int) -> void:
 		_set_paused(true)
 
 
+func _input(event: InputEvent) -> void:
+	InputLabel.notice(event)
+
+
 func _set_paused(paused: bool) -> void:
 	_paused_here = paused
-	get_tree().paused = paused
-	if DisplayServer.get_name() != "headless":
-		var free := paused or player.state == Player.State.TALK
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if free else Input.MOUSE_MODE_CAPTURED
+	_menu.set_open(paused)
+
+
+func _on_sound(id: StringName, at: Vector3) -> void:
+	if not CAPTIONS.has(id) or not Settings.on("captions") or camera_rig == null:
+		return
+	var side := camera_rig.global_basis.x.dot((at - camera_rig.global_position).normalized())
+	var where := "" if absf(side) < 0.35 else ("  >" if side > 0.0 else "<  ")
+	var words := "[%s]" % CAPTIONS[id]
+	_caption = where + words if side < 0.0 else words + where
+	_caption_time = 1.6
 
 
 func _process(delta: float) -> void:
@@ -108,6 +128,7 @@ func _process(delta: float) -> void:
 	_notice_time = maxf(_notice_time - delta, 0.0)
 	_title_time = maxf(_title_time - delta, 0.0)
 	_xp_time = maxf(_xp_time - delta, 0.0)
+	_caption_time = maxf(_caption_time - delta, 0.0)
 	_fade = move_toward(_fade, _fade_to, delta * 1.8)
 	_death_time = _death_time + delta if player.state == Player.State.DEAD else 0.0
 	for entry in _numbers + _feed:
@@ -130,6 +151,7 @@ func _draw() -> void:
 		_draw_quest()
 		_draw_compass()
 	_draw_feed()
+	_draw_lesson()
 	if _notice_time > 0.0:
 		_text(_notice, Vector2(size.x * 0.5, size.y * 0.36), 34, Color(COMPOSURE, minf(_notice_time * 3.0, 1.0)), true)
 	if _title_time > 0.0:
@@ -144,10 +166,8 @@ func _draw() -> void:
 		_text("The bell still rings", size * 0.5, 56, Color(PAPER, minf(_death_time, 1.0)), true)
 	if _fade > 0.0:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.05, 0.08, 0.12, _fade))
-	if _paused_here:
-		draw_rect(Rect2(Vector2.ZERO, size), Color(0.05, 0.07, 0.13, 0.6))
-		_text("Paused", size * 0.5, 56, PAPER, true)
-		_text("Click to continue      Q  save and leave" if SaveGame.enabled else "Click to continue      Q  leave", size * 0.5 + Vector2(0, 50), 26, PAPER, true)
+	if _caption_time > 0.0:
+		_text(_caption, Vector2(size.x * 0.5, size.y * 0.84), 28, Color(PAPER, minf(_caption_time * 3.0, 1.0)), true)
 
 
 func _draw_vitals() -> void:
@@ -155,16 +175,16 @@ func _draw_vitals() -> void:
 	_text("Lv %d" % GameState.level, left + Vector2(0, -14), 24, COMPOSURE)
 	_bar(Rect2(left, Vector2(340, 24)), player.health.ratio(), HEALTH, _shown_health)
 	_text("%d / %d" % [ceili(player.health.current), player.health.maximum], left + Vector2(352, 20), 22, PAPER)
-	var colour := COMPOSURE if player.free_skill else BREATH
+	var colour := COMPOSURE if player.is_next_free() else BREATH
 	_bar(Rect2(left + Vector2(0, 36), Vector2(260, 16)), player.breath / player.max_breath(), colour)
-	if player.free_skill:
+	if player.is_next_free():
 		_text("next skill free", left + Vector2(272, 51), 20, COMPOSURE)
-	for i in player.tuning.flasks:
+	for i in player.max_flasks():
 		var at := left + Vector2(10 + i * 28, 76)
 		draw_circle(at, 10, INK, true, -1.0, true)
 		if i < player.flasks:
 			draw_circle(at, 7, STAMINA, true, -1.0, true)
-	_text("V", left + Vector2(14 + player.tuning.flasks * 28, 84), 22, PAPER)
+	_text(InputLabel.of(&"flask"), left + Vector2(14 + player.max_flasks() * 28, 84), 22, PAPER)
 	if _xp_time > 0.0 and GameState.level < GameState.MAX_LEVEL:
 		var ratio := float(GameState.xp) / StatCurves.xp_to_next(GameState.level)
 		draw_rect(Rect2(0, size.y - 6, size.x, 6), INK)
@@ -178,14 +198,14 @@ func _draw_skills() -> void:
 		var skill := skills[i]
 		var centre := Vector2(size.x - 300 + i * 92, size.y - 78)
 		var left := player.cooldown_left(skill)
-		_slot(centre, 34, SKILL_KEYS[i], left, skill.cooldown, player.can_afford(skill.breath_cost), colour, i)
-	_slot(Vector2(size.x - 392, size.y - 70), 25, "Ctrl", player.loom_cooldown_left(), player.tuning.loom_cooldown,
+		_slot(centre, 34, InputLabel.of(SKILL_ACTIONS[i]), left, skill.cooldown, player.can_afford(skill.breath_cost), colour, i)
+	_slot(Vector2(size.x - 392, size.y - 70), 25, InputLabel.of(&"loom_step"), player.loom_cooldown_left(), player.loom_cooldown(),
 			player.can_afford(player.tuning.loom_cost), colour, 3)
 	# The current Tone, by shape and name as well as colour.
 	var badge := Vector2(size.x - 208, size.y - 166)
 	draw_circle(badge, 26, INK, true, -1.0, true)
 	_tone_shape(player.tone, badge, 15, colour)
-	_text("Tab  " + Tone.NAMES[player.tone], badge + Vector2(36, 8), 24, PAPER)
+	_text(InputLabel.of(&"swap_tone") + "  " + Tone.NAMES[player.tone], badge + Vector2(36, 8), 24, PAPER)
 
 
 func _slot(centre: Vector2, radius: float, key: String, left: float, total: float, affordable: bool, colour: Color, glyph: int) -> void:
@@ -223,7 +243,7 @@ func _tone_shape(tone: Tone.Type, at: Vector2, r: float, colour: Color) -> void:
 
 func _draw_prompt() -> void:
 	if player.nearby:
-		var text := "C   " + player.nearby.prompt
+		var text := InputLabel.of(&"interact") + "   " + player.nearby.prompt
 		var width := get_theme_default_font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
 		var at := Vector2(size.x * 0.5, size.y * 0.7)
 		draw_rect(Rect2(at.x - width * 0.5 - 18, at.y - 32, width + 36, 46), INK)
@@ -287,6 +307,18 @@ func _compass_x(yaw: float) -> float:
 	return -wrapf(yaw - camera_rig.yaw, -PI, PI) * 200.0
 
 
+## The current tutorial hint, if the region teaches.
+func _draw_lesson() -> void:
+	if lesson == null or lesson.text.is_empty():
+		return
+	var width := get_theme_default_font().get_string_size(lesson.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
+	var at := Vector2(size.x * 0.5, size.y * 0.8)
+	var frame := Rect2(at.x - width * 0.5 - 22, at.y - 34, width + 44, 50)
+	draw_rect(frame, INK)
+	draw_rect(frame, BRONZE, false, 2.0)
+	_text(lesson.text, at, 26, PAPER, true)
+
+
 func _draw_feed() -> void:
 	for i in _feed.size():
 		var entry := _feed[_feed.size() - 1 - i]
@@ -341,7 +373,7 @@ func _draw_numbers() -> void:
 
 
 func _draw_help() -> void:
-	var lines := CONTROLS.split("\n")
+	var lines := InputLabel.fill(CONTROLS).split("\n")
 	var frame := Rect2(28, 28, 590, 30.0 * lines.size() + 24)
 	draw_rect(frame, INK)
 	draw_rect(frame, BRONZE, false, 2.0)

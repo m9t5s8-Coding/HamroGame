@@ -175,6 +175,8 @@ func _on_hit(hit: HitInfo) -> void:
 	var was_open := composure.is_open
 	var guard := _guard_factor(hit)
 	var amount := DamageCalc.roll(hit, StatCurves.enemy_defence(level), was_open) * guard
+	if hit.source is Player and is_wet():
+		amount *= 1.0 + GameState.perk(&"wet_power")
 	var at := hurtbox.global_position + Vector3.UP * 0.5
 	if is_boss and hit.source:
 		# Show numbers on the near side of large bodies.
@@ -186,7 +188,8 @@ func _on_hit(hit: HitInfo) -> void:
 		return
 	if guard >= 1.0:
 		_react(hit)
-	composure.damage(hit.composure * (1.0 if hit.heavy or hit.from_volt else guard))
+	var strain := 1.0 + (GameState.perk(&"snag") if ToneField.any_at(global_position) else 0.0)
+	composure.damage(hit.composure * strain * (1.0 if hit.heavy or hit.from_volt else guard))
 
 
 func _on_died() -> void:
@@ -195,6 +198,9 @@ func _on_died() -> void:
 	_clear_warning()
 	hurtbox.set_deferred(&"collision_layer", 0)
 	GameState.add_xp_share(data.xp_share, level)
+	GameState.add_chimes(roundi(data.xp_share * 200.0 * (1.0 + 0.1 * level)))
+	if data.xp_share >= 0.1:
+		GameState.add_dust(4)
 	if data.material_id and randf() < data.material_chance:
 		GameState.add_item(data.material_id)
 	if data.charm_id and not GameState.items.has(data.charm_id) and randf() < data.charm_chance:

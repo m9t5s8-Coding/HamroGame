@@ -8,6 +8,7 @@ var _angle := 0.6
 var _new_button: Button
 var _shade: ColorRect
 var _leaving := false
+var _settings: SettingsScreen
 
 
 func _ready() -> void:
@@ -15,6 +16,8 @@ func _ready() -> void:
 	get_tree().paused = false
 	Engine.time_scale = 1.0
 	SaveGame.enabled = false
+	Settings.load_file()
+	Music.play(&"valley", 1)
 	GameState.reset()
 	Quests.reset()
 	var has_save := SaveGame.exists() and SaveGame.load_game()
@@ -60,8 +63,12 @@ func _build_menu(has_save: bool) -> void:
 	if has_save:
 		first = _button(column, "Continue      level %d" % GameState.level, _continue)
 	_new_button = _button(column, "New game", _new_game.bind(has_save))
+	_button(column, "Settings", func() -> void: _settings.set_open(true))
 	_button(column, "Quit", func() -> void: get_tree().quit())
 	(first if first else _new_button).grab_focus()
+	_settings = SettingsScreen.new()
+	layer.add_child(_settings)
+	_settings.closed.connect(func() -> void: (first if first else _new_button).grab_focus())
 	_shade = ColorRect.new()
 	_shade.color = Color(0.05, 0.08, 0.12, 0.0)
 	_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -78,6 +85,10 @@ func _button(parent: Node, text: String, action: Callable) -> Button:
 	button.pressed.connect(action)
 	parent.add_child(button)
 	return button
+
+
+func _input(event: InputEvent) -> void:
+	InputLabel.notice(event)
 
 
 func _continue() -> void:

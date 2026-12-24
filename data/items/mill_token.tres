@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://systems/inventory/item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"mill_token"
+display_name = "Mill Token"
+description = "Good for one sack of flour, sixty years ago. +4 Might, +4 Vigor."
+kind = 1
+bonuses = Dictionary[StringName, int]({&"might": 4, &"vigor": 4})
+strength = 1.0
+price = 0

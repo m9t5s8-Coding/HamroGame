@@ -35,6 +35,8 @@ var is_sprinting := false
 var free_skill := false
 var active_skill: SkillData
 var nearby: Interactable
+## Counted for the Unfinished Bar.
+var skills_used := 0
 
 var _buffered := {
 	&"jump": 0.0, &"attack": 0.0, &"heavy": 0.0, &"dash": 0.0, &"loom_step": 0.0,
@@ -59,6 +61,9 @@ var _aim: SkillAim
 var _released := false
 var _was_on_floor := true
 var _spawn := Transform3D.IDENTITY
+var _guard_latched := false
+var _twin_field := false
+var _trail_wait := 0.0
 
 @onready var health: HealthComponent = $Health
 @onready var hurtbox: Hurtbox = $Hurtbox
@@ -99,12 +104,29 @@ func refill() -> void:
 	health.reset(GameState.max_health())
 	breath = max_breath()
 	stamina = max_stamina()
-	flasks = tuning.flasks
+	flasks = max_flasks()
 	free_skill = false
 	_cooldowns.clear()
 
 
 # --- Values other systems read ----------------------------------------------
+
+func max_flasks() -> int:
+	return tuning.flasks + GameState.plus(&"flask")
+
+
+func refill_flasks() -> void:
+	flasks = max_flasks()
+
+
+func loom_cooldown() -> float:
+	return tuning.loom_cooldown - GameState.perk(&"loom_quick")
+
+
+## With the Unfinished Bar, every fourth skill costs nothing.
+func is_next_free() -> bool:
+	return free_skill or (GameState.perk(&"fourth_free") > 0.0 and skills_used % 4 == 3)
+
 
 func max_breath() -> float:
 	return tuning.max_breath * (1.0 + GameState.bonus(&"breath"))
@@ -127,15 +149,17 @@ func loom_cooldown_left() -> float:
 
 
 func can_afford(cost: float) -> bool:
-	return free_skill or breath >= cost
+	return is_next_free() or breath >= cost
 
 
 func make_hit(multiplier: float, composure: float, is_skill := false) -> HitInfo:
 	var hit := HitInfo.new()
 	hit.source = self
 	hit.power = GameState.power() * (1.0 + GameState.bonus(&"attunement" if is_skill else &"might"))
+	if health.ratio() < 0.4:
+		hit.power *= 1.0 + GameState.perk(&"last_ember")
 	hit.multiplier = multiplier
-	hit.composure = composure * (1.0 + (0.0 if is_skill else GameState.bonus(&"might") * 0.5))
+	hit.composure = composure * (1.0 + (0.0 if is_skill else GameState.bonus(&"might") * 0.5 + GameState.perk(&"hit_composure")))
 	hit.critical = randf() < tuning.crit_chance
 	return hit
 
@@ -200,6 +224,8 @@ func _move(delta: float) -> void:
 	var wish := _wish_direction()
 	is_sprinting = is_sprinting and Input.is_action_pressed(&"dash") and wish.length() > 0.5
 	_steer(wish, tuning.sprint_speed if is_sprinting else tuning.run_speed, delta)
+	if is_sprinting and is_on_floor() and GameState.perk(&"tide_trail") > 0.0:
+		_leave_trail(delta)
 	if wish != Vector3.ZERO:
 		_face(wish)
 
@@ -212,7 +238,7 @@ func _move(delta: float) -> void:
 		if ToneField.find_at(global_position, Tone.Type.GALE):
 			lift = tuning.gale_jump_scale
 			Sfx.play(&"wind", global_position)
-		velocity.y = sqrt(2.0 * tuning.gravity * tuning.jump_height * jump_scale * lift)
+		velocity.y = sqrt(2.0 * tuning.gravity * tuning.jump_height * jump_scale * lift * (1.0 + GameState.perk(&"jump")))
 		Sfx.play(&"jump", global_position, -8.0)
 	elif is_on_floor():
 		if _try_skills():
@@ -224,7 +250,7 @@ func _move(delta: float) -> void:
 			_start_attack(tuning.heavy_attack, &"heavy")
 		elif _wants(&"attack"):
 			_start_combo(combo_step if _combo_wait > 0.0 else 0)
-		elif Input.is_action_pressed(&"guard") and stamina > 0.0:
+		elif _guard_held() and stamina > 0.0:
 			_can_parry = _parry_wait <= 0.0
 			_set_state(State.GUARD)
 
@@ -233,12 +259,16 @@ func _dash() -> void:
 	velocity = _dash_velocity
 	if state_time < _dash_time:
 		return
+	if _twin_field:
+		_twin_field = false
+		_lay_field(global_position, tuning.loom_field_radius, 5.0)
 	is_sprinting = Input.is_action_pressed(&"dash")
 	velocity = _dash_velocity.normalized() * (tuning.sprint_speed if is_sprinting else tuning.run_speed)
 	_set_state(State.MOVE)
 
 
 func _attack(delta: float) -> void:
+	state_time += delta * GameState.perk(&"attack_speed")
 	var attack := _attack_data
 	var is_heavy := attack == tuning.heavy_attack
 	var strike_end := attack.startup + attack.active
@@ -286,7 +316,7 @@ func _guard(delta: float) -> void:
 	_stamina_wait = maxf(_stamina_wait, 0.2)
 	if _try_escape():
 		return
-	if not Input.is_action_pressed(&"guard") or not is_on_floor():
+	if not _guard_held() or not is_on_floor():
 		_parry_wait = tuning.parry_reset
 		_set_state(State.MOVE)
 
@@ -315,7 +345,7 @@ func _drink(delta: float) -> void:
 	if not _released and state_time >= tuning.flask_heal_at:
 		_released = true
 		flasks -= 1
-		health.heal(health.maximum * tuning.flask_heal)
+		health.heal(health.maximum * tuning.flask_heal * (1.0 - GameState.perk(&"flask_weak")))
 		Burst.spawn(get_parent(), global_position + Vector3.UP, Color("ffd98a"), 14, 3.0, 0.07)
 	if state_time >= tuning.flask_time:
 		_set_state(State.MOVE)
@@ -334,14 +364,14 @@ func _try_escape() -> bool:
 
 
 func _try_dash() -> bool:
-	if not _wants(&"dash") or stamina < tuning.dash_cost:
+	if not _wants(&"dash") or stamina < _dash_cost():
 		return false
 	if not is_on_floor():
 		if not _air_dash_ready:
 			return false
 		_air_dash_ready = false
 	_consume(&"dash")
-	_spend_stamina(tuning.dash_cost)
+	_spend_stamina(_dash_cost())
 	Sfx.play(&"dash", global_position, -2.0)
 	_begin_dash(_escape_direction(), tuning.dash_distance, tuning.dash_time, tuning.dash_safe_time)
 	return true
@@ -356,24 +386,48 @@ func _try_loom_step() -> bool:
 		return false
 	_consume(&"loom_step")
 	_pay(tuning.loom_cost)
-	_cooldowns[LOOM_KEY] = tuning.loom_cooldown
+	_cooldowns[LOOM_KEY] = loom_cooldown()
 	if is_on_floor():
-		var field := ToneField.spawn(get_parent(), global_position, tone, tuning.loom_field_radius, 5.0)
-		if ChordResolver.resolve_field(field, self):
-			on_chord_formed()
+		_lay_field(global_position, tuning.loom_field_radius, 5.0)
 	Sfx.play(Tone.SOUNDS[tone], global_position, -4.0, 1.4)
 	Burst.spawn(get_parent(), global_position + Vector3.UP * 0.8, Tone.COLOURS[tone], 16, 4.0, 0.08)
 	_begin_dash(_escape_direction(), tuning.loom_distance, tuning.loom_time, tuning.loom_time)
+	_twin_field = GameState.perk(&"loom_twin") > 0.0
 	return true
 
 
 func _begin_dash(direction: Vector3, distance: float, seconds: float, safe: float) -> void:
+	_twin_field = false
+	_guard_latched = false
 	_dash_velocity = direction * distance / seconds
 	_dash_time = seconds
 	_dash_safe = safe
 	_face(direction)
 	_combo_wait = 0.0
 	_set_state(State.DASH)
+
+
+## Lays the current Tone at a point, which may complete a Chord.
+func _lay_field(at: Vector3, radius: float, seconds: float) -> void:
+	var field := ToneField.spawn(get_parent(), at, tone, radius, seconds)
+	if ChordResolver.resolve_field(field, self):
+		on_chord_formed()
+
+
+func _leave_trail(delta: float) -> void:
+	_trail_wait -= delta
+	if _trail_wait <= 0.0:
+		_trail_wait = 0.35
+		ToneField.spawn(get_parent(), global_position, Tone.Type.TIDE, 1.5, 2.5, true)
+
+
+func _dash_cost() -> float:
+	return tuning.dash_cost * (1.0 - GameState.perk(&"dash_saving"))
+
+
+## Held, or switched on and off when the player prefers that.
+func _guard_held() -> bool:
+	return _guard_latched if Settings.on("guard_toggle") else Input.is_action_pressed(&"guard")
 
 
 func _start_combo(step: int) -> void:
@@ -395,13 +449,17 @@ func _start_attack(attack: AttackData, action: StringName) -> void:
 
 func _strike(attack: AttackData) -> void:
 	var hit := make_hit(attack.multiplier, attack.composure)
+	if attack == tuning.heavy_attack:
+		hit.multiplier *= 1.0 + GameState.perk(&"heavy_power")
 	hit.heavy = attack.heavy
 	hit.knockback = _forward() * attack.knockback
 	var centre := global_position + Vector3.UP * 0.8 + _forward() * attack.reach
 	var struck := HitQuery.strike(self, centre, attack.radius, Hurtbox.Team.ENEMY, hit, _attack_hits)
 	if struck.is_empty():
 		return
-	breath = minf(breath + tuning.breath_per_hit * struck.size(), max_breath())
+	if attack == tuning.combo.back() and GameState.perk(&"finisher_field") > 0.0:
+		_lay_field(global_position + _forward() * attack.reach, 2.0, 4.0)
+	breath = minf(breath + (tuning.breath_per_hit + GameState.perk(&"breath_hit")) * struck.size(), max_breath())
 	GameFeel.hit_stop(attack.hit_stop)
 	if attack.shake > 0.0:
 		GameFeel.shake(attack.shake)
@@ -505,12 +563,13 @@ func _settle(goal: Vector3, reach: float) -> Vector3:
 
 func _on_hit(hit: HitInfo) -> void:
 	var guarding := state == State.GUARD and not hit.unblockable and _faces(hit.source)
-	if guarding and _can_parry and state_time <= tuning.parry_window:
+	var window := tuning.parry_window * (2.0 if int(Settings.values.difficulty) == 0 else 1.0)
+	if guarding and (Settings.on("auto_parry") or (_can_parry and state_time <= window)):
 		_parry(hit)
 		return
-	var amount := DamageCalc.roll(hit, GameState.defence(), false)
+	var amount := DamageCalc.roll(hit, GameState.defence(), false) * Settings.damage_taken()
 	if guarding:
-		_spend_stamina(tuning.guard_stamina_heavy if hit.heavy else tuning.guard_stamina)
+		_spend_stamina((tuning.guard_stamina_heavy if hit.heavy else tuning.guard_stamina) * (1.0 - GameState.perk(&"guard_saving")))
 		Sfx.play(&"clang", global_position, 0.0, 0.8)
 		health.damage(amount * (1.0 - tuning.guard_reduction))
 		velocity = hit.knockback * 0.4
@@ -539,7 +598,7 @@ func _parry(hit: HitInfo) -> void:
 		hit.projectile.reflect(self)
 	elif hit.source is Enemy:
 		(hit.source as Enemy).composure.damage(tuning.parry_composure)
-	if GameState.has_charm(&"clapper_charm"):
+	if GameState.perk(&"parry_ring") > 0.0:
 		var wave := make_hit(0.6, 12.0)
 		HitQuery.strike(self, global_position + Vector3.UP * 0.8, 3.2, Hurtbox.Team.ENEMY, wave, {})
 		Burst.spawn(get_parent(), global_position + Vector3.UP * 0.4, Color("d79a4e"), 26, 9.0, 0.09)
@@ -556,6 +615,8 @@ func _grant_clear_moment() -> void:
 		return
 	_clear_wait = tuning.clear_cooldown
 	free_skill = true
+	if GameState.perk(&"slipknot") > 0.0:
+		_cooldowns.clear()
 	GameFeel.clear_moment(tuning.clear_time)
 	Sfx.play(&"bell", global_position, -4.0, 1.5)
 	EventBus.clear_moment.emit()
@@ -582,6 +643,8 @@ func _set_state(next: State) -> void:
 	state_time = 0.0
 	if next != State.MOVE:
 		is_sprinting = false
+	if next not in [State.MOVE, State.GUARD]:
+		_guard_latched = false
 	state_changed.emit(next)
 
 
@@ -607,6 +670,8 @@ func _read_input() -> void:
 	for action: StringName in _buffered:
 		if Input.is_action_just_pressed(action):
 			_buffered[action] = tuning.jump_buffer if action == &"jump" else tuning.attack_buffer
+	if Input.is_action_just_pressed(&"guard"):
+		_guard_latched = not _guard_latched
 	if Input.is_action_just_pressed(&"swap_tone"):
 		swap_tone()
 	nearby = Interactable.best_for(self, INTERACT_RANGE) if state == State.MOVE else null
@@ -627,7 +692,9 @@ func _cooldown_key(skill: SkillData) -> StringName:
 
 
 func _pay(cost: float) -> void:
-	if free_skill:
+	var free := is_next_free()
+	skills_used += 1
+	if free:
 		free_skill = false
 	else:
 		breath = maxf(breath - cost, 0.0)

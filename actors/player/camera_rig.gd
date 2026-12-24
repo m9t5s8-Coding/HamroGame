@@ -58,7 +58,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				_switch_target(signf(_flick))
 				_flick = 0.0
 		else:
-			_orbit(-motion * mouse_sensitivity)
+			_orbit(-motion * mouse_sensitivity * _look_scale())
 	elif event.is_action_pressed(&"lock_on"):
 		lock_target = null if lock_target else _find_target()
 
@@ -66,7 +66,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	var stick := Input.get_vector(&"look_left", &"look_right", &"look_up", &"look_down")
 	if stick != Vector2.ZERO and lock_target == null:
-		_orbit(-stick * stick_speed * delta)
+		_orbit(-stick * stick_speed * delta * _look_scale())
 	_manual_wait = maxf(_manual_wait - delta, 0.0)
 	_flick = move_toward(_flick, 0.0, 400.0 * delta)
 	_update_lock(delta)
@@ -90,7 +90,7 @@ func _process(delta: float) -> void:
 	camera.fov = lerpf(camera.fov, fov, 1.0 - exp(-5.0 * delta))
 
 	_shake = maxf(_shake - delta * 2.2, 0.0)
-	var jolt := minf(_shake, 1.0) ** 2 * 0.35 * shake_scale
+	var jolt := minf(_shake, 1.0) ** 2 * 0.35 * shake_scale * Settings.num("shake")
 	camera.position = Vector3(_shoulder + randf_range(-jolt, jolt), randf_range(-jolt, jolt), _distance)
 	player.model.visible = _distance > 0.9
 
@@ -104,6 +104,11 @@ func aim_point(max_range: float) -> Vector3:
 		distance = (camera.global_position.y - player.global_position.y) / -direction.y
 		distance = distance * Vector2(direction.x, direction.z).length() - _distance * cos(pitch)
 	return player.global_position + flat * clampf(distance, 2.0, max_range)
+
+
+func _look_scale() -> Vector2:
+	var speed := Settings.num("look_speed")
+	return Vector2(speed, -speed if Settings.on("invert_y") else speed)
 
 
 func _orbit(amount: Vector2) -> void:

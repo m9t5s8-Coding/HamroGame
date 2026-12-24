@@ -177,5 +177,35 @@
 				"at": "npc:besa"
 			}
 		]
+	},
+	"string": {
+		"title": "Tam's String",
+		"xp": 0.5,
+		"items": [
+			"unfinished_bar"
+		],
+		"steps": [
+			{
+				"text": "Reedbacks took Tam's string. Clear the near marsh.",
+				"event": "camp:marsh",
+				"at": [
+					45,
+					92
+				]
+			},
+			{
+				"text": "Clear the far marsh.",
+				"event": "camp:far_marsh",
+				"at": [
+					76,
+					98
+				]
+			},
+			{
+				"text": "Take the string back to Tam.",
+				"event": "string_back",
+				"at": "npc:tam"
+			}
+		]
 	}
 }

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://systems/inventory/item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"verdigris_halberd"
+display_name = "Verdigris Halberd"
+description = "Cut down from a sentry. Heavy attacks hit 30% harder."
+kind = 2
+perks = Dictionary[StringName, float]({&"heavy_power": 0.3})
+strength = 1.1
+price = 0
+tint = Color(0.373, 0.627, 0.541, 1)

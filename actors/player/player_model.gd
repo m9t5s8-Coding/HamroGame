@@ -23,6 +23,8 @@ var _cloak: Node3D
 var _ward: MeshInstance3D
 var _stride := 0.0
 var _flash := 0.0
+var _bell: MeshInstance3D
+var _cloth: MeshInstance3D
 
 
 func _ready() -> void:
@@ -47,7 +49,7 @@ func _ready() -> void:
 		Toon.part(_head, Toon.cone(0.1, 0.0, 0.26), HAIR, spike[0], spike[1])
 
 	_cloak = _pivot(_torso, Vector3(0, 0.5, 0.15))
-	Toon.part(_cloak, Toon.cone(0.3, 0.13, 0.66), CLOTH, Vector3(0, -0.32, 0.03), Vector3.ZERO, Vector3(1, 1, 0.28))
+	_cloth = Toon.part(_cloak, Toon.cone(0.3, 0.13, 0.66), CLOTH, Vector3(0, -0.32, 0.03), Vector3.ZERO, Vector3(1, 1, 0.28))
 
 	_arm_l = _limb(_torso, Vector3(-0.25, 0.45, 0), 0.065, 0.5, COAT, SKIN)
 	_arm_r = _limb(_torso, Vector3(0.25, 0.45, 0), 0.065, 0.5, COAT, SKIN)
@@ -57,7 +59,7 @@ func _ready() -> void:
 	# The instrument: a short staff ending in a bell.
 	var staff := _pivot(_arm_r, Vector3(0, -0.5, 0))
 	Toon.part(staff, Toon.cone(0.022, 0.022, 1.0), Color("7a5238"), Vector3(0, 0, -0.3), Vector3(90, 0, 0))
-	Toon.part(staff, Toon.cone(0.13, 0.05, 0.2), BRONZE, Vector3(0, 0, -0.86), Vector3(90, 0, 0))
+	_bell = Toon.part(staff, Toon.cone(0.13, 0.05, 0.2), BRONZE, Vector3(0, 0, -0.86), Vector3(90, 0, 0))
 
 
 	# Warp Ward: a woven half-shell shown while guarding.
@@ -73,6 +75,23 @@ func _ready() -> void:
 	_ward.position = Vector3(0, 0.95, 0)
 	_ward.visible = false
 	add_child(_ward)
+	GameState.changed.connect(_dress)
+	_dress()
+
+
+## The bell and cloak take the colours of what is worn.
+func _dress() -> void:
+	_bell.material_override = Toon.material(ItemDatabase.get_item(GameState.weapon).tint, 0.0, 0.25)
+	_cloth.material_override = Toon.material(ItemDatabase.get_item(GameState.cloak).tint, 0.0, 0.25)
+
+
+func _step_sound() -> void:
+	var arena := player.get_parent() as Arena
+	if arena == null or not player.is_on_floor():
+		return
+	var at := player.global_position
+	var sound: StringName = &"step_water" if WaterPool.at(at) else arena.surface_at(at)
+	Sfx.play(sound, at, -15.0 if player.is_sprinting else -19.0)
 
 
 func flash() -> void:
@@ -94,7 +113,10 @@ func _process(delta: float) -> void:
 
 	var flat := Vector2(player.velocity.x, player.velocity.z).length()
 	var pace := clampf(flat / 6.0, 0.0, 1.4)
+	var foot := floori(_stride / PI)
 	_stride += delta * (5.0 + flat * 1.35) * float(pace > 0.05)
+	if floori(_stride / PI) != foot and player.state == Player.State.MOVE:
+		_step_sound()
 	var swing := sin(_stride) * 0.85 * pace
 
 	# Pose targets, in radians. Each state overrides the neutral pose.

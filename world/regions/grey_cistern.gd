@@ -13,6 +13,7 @@ var _foes: Array[Enemy] = []
 
 
 func _ready() -> void:
+	Music.play(&"cistern", 2)
 	super()
 	EventBus.dialogue_action.connect(_on_dialogue_action)
 	EventBus.enemy_defeated.connect(_on_enemy_defeated)

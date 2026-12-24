@@ -25,7 +25,7 @@ func _ready() -> void:
 	print("[%s]" % group)
 	if group == "rules":
 		_test_rules()
-	elif not await _open_arena({"boss": CHAMBER, "valley": VALLEY, "story": VALLEY, "walk": VALLEY, "dungeon": DUNGEON, "elites": DUNGEON, "ondru": CHAMBER}.get(group, ARENA)):
+	elif not await _open_arena({"boss": CHAMBER, "valley": VALLEY, "story": VALLEY, "walk": VALLEY, "dungeon": DUNGEON, "elites": DUNGEON, "ondru": CHAMBER, "village": VALLEY, "answer": CHAMBER}.get(group, ARENA)):
 		check("arena loads", false)
 	else:
 		match group:
@@ -42,6 +42,10 @@ func _ready() -> void:
 			"dungeon": await _test_dungeon()
 			"elites": await _test_elites()
 			"ondru": await _test_ondru_phases()
+			"gear": await _test_gear()
+			"menus": await _test_menus()
+			"village": await _test_village()
+			"answer": await _test_answer()
 			_: check("known group", false, group)
 	print("\n%d passed, %d failed" % [_passed, _failed])
 	get_tree().quit(1 if _failed else 0)
@@ -465,14 +469,14 @@ func _test_world() -> void:
 	GameState.toggle_charm(&"copper_ring")
 	check("a charm changes stats", _player.make_hit(1.0, 0.0).power > before)
 	var screen := _arena.get_node(^"UI/Character") as CharacterScreen
-	screen._set_open(true)
+	screen.set_open(true)
 	check("the character screen opens and pauses", screen.visible and get_tree().paused)
 	var click := InputEventAction.new()
 	click.action = &"attack"
 	click.pressed = true
 	_arena.hud._unhandled_input(click)
 	check("a stray click does not unpause behind it", get_tree().paused)
-	screen._set_open(false)
+	screen.set_open(false)
 	GameState.respec()
 	check("points can be taken back", GameState.points == 6)
 
@@ -618,6 +622,333 @@ func _test_walk() -> void:
 		bed.append(Vector2(point.x, point.y))
 	bed.resize(bed.size() - 1)
 	check("the dry canal can be walked", await _run_path(_arena, bed), _player.global_position)
+
+
+func _learn(ids: Array) -> void:
+	GameState.unlearn_all()
+	GameState.skill_points = 12
+	for id: StringName in ids:
+		GameState.learn(id)
+
+
+func _test_gear() -> void:
+	var plain := _player.make_hit(1.0, 10.0)
+	check("the starting gear changes nothing", near(GameState.power(), StatCurves.power(1), 0.01) and near(GameState.defence(), StatCurves.defence(1), 0.01))
+	for id: StringName in [&"mill_hammer", &"reed_staff", &"undertow_bell", &"verdigris_halberd", &"warden_mantle", &"reed_cloak", &"kite_cloak", &"clapper_charm", &"unfinished_bar", &"borrowed_ember", &"wet_boots"]:
+		GameState.add_item(id)
+	GameState.wear(&"mill_hammer")
+	var hammer := _player.make_hit(1.0, 10.0)
+	check("a hammer hits harder and breaks Composure", hammer.power > plain.power and near(hammer.composure, 14.0, 0.1), hammer.composure)
+	GameState.upgrades[&"mill_hammer"] = 2
+	check("improving it adds power", near(_player.make_hit(1.0, 0.0).power / hammer.power, 1.14, 0.01))
+
+	# Attack speed is measured on a real swing.
+	var swing := func(weapon: StringName) -> int:
+		GameState.wear(weapon)
+		_player.combo_step = 0
+		_player._combo_wait = 0.0
+		await _frames(40)
+		await _tap(&"attack")
+		var count := 0
+		while _player.state == Player.State.ATTACK and count < 200:
+			count += 1
+			await get_tree().physics_frame
+		return count
+	var slow: int = await swing.call(&"mill_hammer")
+	var fast: int = await swing.call(&"reed_staff")
+	check("a reed staff swings faster than a hammer", fast < slow * 0.85, "%d and %d frames" % [fast, slow])
+
+	GameState.wear(&"undertow_bell")
+	var foe := _arena.spawn_enemy(Vector3(0, 0.1, -4), Arena.ENEMIES[0])
+	await _frames(3)
+	foe.set_physics_process(false)
+	foe.hurtbox.receive(_player.make_hit(0.5, 0.0))
+	var dry := foe.health.maximum - foe.health.current
+	foe.health.reset(foe.health.maximum)
+	foe.soak(5.0)
+	foe.hurtbox.receive(_player.make_hit(0.5, 0.0))
+	check("the Undertow Bell favours wet enemies", (foe.health.maximum - foe.health.current) / dry > 1.08, (foe.health.maximum - foe.health.current) / dry)
+	foe.free()
+
+	check("two relics fit", GameState.wear(&"unfinished_bar") and GameState.wear(&"borrowed_ember") and not GameState.wear(&"wet_boots"))
+	_player.skills_used = 3
+	_player.breath = 0.0
+	check("every fourth skill is free", _player.can_afford(50.0))
+	_player._pay(50.0)
+	check("and only the fourth", not _player.can_afford(50.0))
+	var strong := _player.make_hit(1.0, 0.0).power
+	_player.health.damage(_player.health.maximum * 0.7)
+	check("the ember burns when health is low", near(_player.make_hit(1.0, 0.0).power / strong, 1.25, 0.01))
+	_player.revive()
+	GameState.wear(&"unfinished_bar")
+	GameState.wear(&"wet_boots")
+	Input.action_press(&"move_forward")
+	Input.action_press(&"dash")
+	await _frames(70)
+	check("wet boots leave Tide behind", ToneField.active().any(func(f: ToneField) -> bool: return f.is_trail))
+	Input.action_release(&"dash")
+	Input.action_release(&"move_forward")
+	_player.revive()
+	GameState.wear(&"wet_boots")
+	var cost := _player._dash_cost()
+	GameState.wear(&"reed_cloak")
+	check("a reed cloak makes dashing cheaper", near(_player._dash_cost() / cost, 0.75, 0.01))
+
+	# Talents.
+	_learn([&"long_thread"])
+	check("a thread needs the one above it", GameState.talents.is_empty())
+	_learn([&"wide_warp", &"long_thread", &"kept_cloth"])
+	check("three threads cost four points", GameState.skill_points == 8, GameState.skill_points)
+	for field in ToneField.active():
+		field.consume()
+	for i in 3:
+		_player.tone = Tone.Type.TIDE
+		_player.tuning.skills[1].effect.apply(_player, _player.tuning.skills[1], _aim_at(Vector3(-5 + i * 5, 0, -5)))
+	await _frames(60)
+	var kept := ToneField.active()
+	check("Kept Cloth keeps exactly two, for good", kept.size() == 2 and kept[0].duration == INF and kept[0].radius > 4.0, kept.size())
+	for field in kept:
+		field.consume()
+	_learn([&"quick_step", &"both_ends", &"slipknot"])
+	await _tap(&"loom_step")
+	await _frames(20)
+	check("Both Ends leaves two fields", ToneField.active().size() == 2, ToneField.active().size())
+	check("Quick Step is ready sooner", _player.loom_cooldown_left() < 3.6 and _player.loom_cooldown_left() > 2.0, _player.loom_cooldown_left())
+	_player._clear_wait = 0.0
+	_player._grant_clear_moment()
+	check("Slipknot readies every skill", _player.loom_cooldown_left() == 0.0)
+	for field in ToneField.active():
+		field.consume()
+	_learn([&"snag", &"knot", &"last_stitch"])
+	_player.revive()
+	var foes: Array[Enemy] = []
+	for x: float in [-1.0, 1.0]:
+		foes.append(_arena.spawn_enemy(_player.global_position + Vector3(x, 0.1, -7), Arena.ENEMIES[0]))
+	await _frames(3)
+	var aim := _aim_at(foes[0].global_position)
+	aim.target = foes[0]
+	_player.tuning.skills[2].effect.apply(_player, _player.tuning.skills[2], aim)
+	await _frames(25)
+	check("Knot drags the neighbour too", foes[1].global_position.distance_to(_player.global_position) < 5.0, foes[1].global_position.distance_to(_player.global_position))
+	for other in foes:
+		other.set_physics_process(false)
+		other.health.reset(9999.0)
+		other.global_position = _player.global_position + Vector3(0, 0, -1.6)
+	_player.combo_step = 3
+	_player._start_combo(3)
+	await _frames(25)
+	check("Last Stitch lays a field", not ToneField.active().is_empty())
+	GameState.unlearn_all()
+	check("threads can be unpicked for free", GameState.skill_points == 12 and GameState.perk(&"snag") == 0.0)
+
+	# Paying for things.
+	GameState.reset()
+	check("nothing is sold on credit", not Recipes.buy(&"reed_staff") and not Recipes.improve(&"cracked_bell"))
+	GameState.chimes = 1000
+	GameState.dust = 20
+	for id: StringName in [&"soft_copper", &"river_clay", &"marsh_reed"]:
+		GameState.items[id] = 20
+	GameState.items[&"verdigris_plate"] = 1
+	check("the stall sells once", Recipes.buy(&"reed_staff") and not Recipes.buy(&"reed_staff") and GameState.chimes == 850, GameState.chimes)
+	check("the bench makes a halberd", Recipes.make(&"verdigris_halberd") and not GameState.items.has(&"verdigris_plate"))
+	check("and improves up to +2", Recipes.improve(&"cracked_bell") and Recipes.improve(&"cracked_bell") and not Recipes.improve(&"cracked_bell"))
+	check("a fourth flask can be made", Recipes.improve(&"flask") and _player.max_flasks() == 4)
+	var chimes := GameState.chimes
+	check("materials can be sold", Recipes.sell(&"river_clay") and GameState.chimes == chimes + 5)
+
+	# Saves from before equipment existed.
+	var old := {"level": 6, "items": {"clapper_charm": 1, "copper_ring": 1}, "charms": ["clapper_charm", "copper_ring"], "flags": {"kite_cloak": true, "ondru_released": true}}
+	GameState.from_dict(JSON.parse_string(JSON.stringify(old)))
+	check("an old save gains its equipment", GameState.weapon == &"cracked_bell" and GameState.relics == [&"clapper_charm"] and GameState.charms == [&"copper_ring"]
+			and GameState.skill_points == 5 and GameState.items.has(&"kite_cloak") and GameState.items.has(&"undertow_bell"))
+	GameState.wear(&"undertow_bell")
+	GameState.learn(&"snag")
+	GameState.upgrades[&"undertow_bell"] = 1
+	GameState.chimes = 77
+	var before := JSON.stringify(GameState.to_dict())
+	GameState.from_dict(JSON.parse_string(before))
+	check("new saves keep gear, threads and chimes", JSON.stringify(GameState.to_dict()) == before)
+
+
+func _aim_at(point: Vector3) -> SkillAim:
+	var aim := SkillAim.new()
+	aim.point = point
+	return aim
+
+
+func _test_menus() -> void:
+	var hud := _arena.hud
+	hud._set_paused(true)
+	check("the pause menu opens and pauses", hud._menu.visible and get_tree().paused)
+	var settings := hud._menu._settings
+	hud._menu.visible = false
+	settings.set_open(true)
+	for i in SettingsScreen.TABS.size():
+		settings.tab = i
+		settings.refresh()
+		check("settings: %s has something to change" % SettingsScreen.TABS[i], settings._focusable().size() >= 3, settings._focusable().size())
+	settings.set_open(false)
+	check("closing settings returns to the pause menu", hud._menu.visible and get_tree().paused)
+	hud._menu.set_open(false)
+	check("and closing that goes back to the game", not get_tree().paused and not hud._paused_here)
+
+	Settings.put("difficulty", 0)
+	var taken := func() -> float:
+		_player.revive()
+		_player._grace = 0.0
+		var hit := HitInfo.new()
+		hit.power = 100.0
+		_player.hurtbox.invulnerable = false
+		_player.hurtbox.receive(hit)
+		return _player.health.maximum - _player.health.current
+	var easy: float = taken.call()
+	Settings.put("difficulty", 1)
+	var normal: float = taken.call()
+	check("Story halves damage", near(easy / normal, 0.5, 0.06), easy / normal)
+	Settings.put("volume_music", 0.5)
+	check("sliders move the volume", near(AudioServer.get_bus_volume_db(AudioServer.get_bus_index(&"Music")), linear_to_db(0.5), 0.1))
+	_player.revive()
+	await _frames(40)
+	Settings.put("guard_toggle", true)
+	await _tap(&"guard")
+	await _frames(10)
+	check("guard can be a switch", _player.state == Player.State.GUARD)
+	await _tap(&"guard")
+	await _frames(5)
+	check("and switches off again", _player.state == Player.State.MOVE)
+
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_E
+	Settings.bind(&"skill_1", key)
+	check("a taken key swaps with its owner", InputLabel.of(&"skill_1") == "E" and InputLabel.of(&"skill_2") == "Q", InputLabel.of(&"skill_1") + InputLabel.of(&"skill_2"))
+	var pad := InputEventJoypadButton.new()
+	pad.button_index = JOY_BUTTON_A
+	InputLabel.notice(pad)
+	check("prompts follow the controller", InputLabel.of(&"jump") == "A" and InputLabel.of(&"skill_1") == "LB", InputLabel.of(&"skill_1"))
+	InputLabel.using_pad = false
+	Settings.reset_all()
+	check("everything can be put back", InputLabel.of(&"skill_1") == "Q" and not Settings.on("guard_toggle"))
+	check("tests never write the player's settings", not Settings._on_disk)
+	Settings.put("captions", true)
+	Sfx.play(&"tell_heavy", _player.global_position + Vector3(30, 0, 0))
+	check("warnings are captioned with a side", hud._caption.contains("deep warning") and hud._caption.contains(">"), hud._caption)
+	Settings.reset_all()
+
+	var screen := _arena.get_node(^"UI/Character") as CharacterScreen
+	GameState.skill_points = 3
+	screen.set_open(true)
+	for i in 3:
+		screen.show_tab(i)
+		check("character tab %d has contents" % i, screen._focusable().size() >= 2, screen._focusable().size())
+	var node: Button = screen._focusable()[0]
+	node.pressed.emit()
+	check("a thread can be woven from the screen", GameState.talents == [&"wide_warp"], GameState.talents)
+	screen.set_open(false)
+
+
+func _test_village() -> void:
+	var valley := _arena as Dhunvale
+	valley.sky.run_clock = false
+	_player.god_mode = true
+	await _frames(5)
+	check("the first hint teaches walking", valley.hud.lesson.text.begins_with("WASD"), valley.hud.lesson.text)
+	for spot: Array in [[Vector2(9.0, -6.6), "Trade at Tam's stall", TradeScreen.Mode.SHOP], [Vector2(6.4, -15.6), "Work at the bench", TradeScreen.Mode.BENCH]]:
+		GameState.hour = 23.5
+		for villager: Villager in valley.villagers.values():
+			villager._place = villager._wanted_place()
+			villager._arrive_at_once()
+		_player.place_at(ValleyShape.ground(spot[0].x, spot[0].y) + Vector3.UP * 0.1)
+		await _frames(20)
+		_player._face(Vector3(11.0 - spot[0].x, 0, -8.6 - spot[0].y) if spot[2] == TradeScreen.Mode.SHOP else Vector3.FORWARD)
+		await _frames(3)
+		check("in reach: " + spot[1], _player.nearby != null and _player.nearby.prompt == spot[1], _player.nearby.prompt if _player.nearby else "nothing")
+		if _player.nearby:
+			_player.nearby.interact(_player)
+		check("it opens", valley.trade.is_open and valley.trade.mode == spot[2] and valley.trade._focusable().size() >= 3)
+		valley.trade.set_open(false)
+	check("a shop press does not leave the game paused", not get_tree().paused)
+
+	var chests := valley.find_children("*", "Node3D", true, false).filter(func(n: Node) -> bool: return n is Chest)
+	check("two chests are hidden in the valley", chests.size() == 2)
+	for chest: Chest in chests:
+		_player.place_at(chest.global_position + chest.global_basis.z * -1.6 + Vector3.UP * 0.6)
+		await _frames(30)
+		check("chest %s can be reached" % chest.id, _player.is_on_floor() and _player.nearby != null and _player.nearby.prompt == "Open the chest", _player.global_position - chest.global_position)
+		chest.open()
+	check("and opened once", GameState.items.has(&"twin_chime") and GameState.chimes == 150, GameState.chimes)
+	chests[0].open()
+	check("not twice", GameState.chimes == 150)
+
+	# Tam's string.
+	GameState.set_flag(&"done:dry")
+	_say(valley, "tam", [0])
+	valley.villagers["tam"]._talk()
+	(valley.get_node(^"UI/Dialogue") as DialogueBox).choose(1)
+	check("talking to Tam opens his stall", valley.trade.is_open and valley.trade.mode == TradeScreen.Mode.SHOP)
+	valley.trade.set_open(false)
+	check("Tam asks for his string", Quests.active.has("string"), Quests.active)
+	EventBus.happened.emit("camp:marsh")
+	EventBus.happened.emit("camp:far_marsh")
+	_say(valley, "tam", [0])
+	check("and gives something for it", Quests.is_done("string") and GameState.items.has(&"unfinished_bar"))
+
+	# The ride home.
+	GameState.set_flag(&"ondru_released")
+	GameState.entry = &"canal"
+	valley._ride_home()
+	_player.reset_physics_interpolation()
+	var lowest := INF
+	var worst := 0.0
+	var seconds := 0.0
+	for i in 60 * 40:
+		await get_tree().physics_frame
+		if valley.ride._done:
+			break
+		seconds += 1.0 / 60.0
+		var bed := ValleyShape.canal_at(_player.global_position.x, _player.global_position.z)
+		worst = maxf(worst, bed.x)
+		lowest = minf(lowest, _player.global_position.y - ValleyShape.height(_player.global_position.x, _player.global_position.z))
+	check("the water carries you home in under 25 s", valley.ride._done and seconds > 8.0 and seconds < 25.0, seconds)
+	check("along the canal and above its bed", worst < 1.0 and lowest > 0.3, "%.2f aside, %.2f above" % [worst, lowest])
+	await _frames(40)
+	check("and leaves you standing in Tolli", _player.state == Player.State.MOVE and _player.is_on_floor() and _player.global_position.length() < 25.0, _player.global_position)
+	check("the tune has its ending again", Music.theme == &"valley" and Music.wanted[2] == 1.0, Music.wanted)
+
+
+## Ondru waits for the last bell, and Volt runs across his whole pool.
+func _test_answer() -> void:
+	var chamber := _arena as OndruChamber
+	_player.global_position = Vector3(0, 0.05, 6.4)
+	await _frames(30)
+	check("he does not start by himself", not chamber.started)
+	check("the last bell is in reach", _player.nearby != null and _player.nearby.prompt == "Ring the last bell")
+	await _tap(&"interact")
+	await _frames(150)
+	check("ringing it wakes him", chamber.started and _player.state == Player.State.MOVE)
+	check("and his music", Music.theme == &"ondru")
+	check("the camera is still free", chamber.camera_rig.lock_target == null)
+	var ondru := chamber.ondru
+	ondru.set_physics_process(false)
+	ondru.hurtbox.invulnerable = false
+	ondru.global_position = Vector3(0, 0.05, -9)
+	_player._grace = 0.0
+	_player.global_position = Vector3(9, 0.05, 6)
+	_player.revive()
+	_player.global_position = Vector3(9, 0.05, 6)
+	var field := ToneField.spawn(chamber, Vector3(0, 0.05, 2), Tone.Type.VOLT)
+	ChordResolver.resolve_field(field, _player)
+	await _frames(40)
+	check("Volt reaches Ondru across the pool", ondru.composure.ratio() < 1.0, ondru.composure.ratio())
+	check("and stings you too", _player.health.ratio() < 1.0, _player.health.ratio())
+	chamber.queue_free()
+	GameState.set_flag(&"d01:met")
+	_arena = (load(CHAMBER) as PackedScene).instantiate() as Arena
+	add_child(_arena)
+	_player = _arena.player
+	await _frames(5)
+	_player.global_position = Vector3(0, 0.05, 4)
+	await _frames(10)
+	check("after a defeat, walking in is enough", (_arena as OndruChamber).started)
 
 
 func _walk_to(points: Array, limit := 500) -> bool:
@@ -935,6 +1266,7 @@ func _test_story() -> void:
 	for step: String in ["hall_bell", "guard", "puzzle", "warden", "twins"]:
 		EventBus.happened.emit("d01:" + step)
 	GameState.set_flag(&"ondru_released")
+	GameState.add_item(&"undertow_bell")
 	EventBus.happened.emit("ondru_released")
 	await _frames(3)
 	check("releasing Ondru brings the water back", WaterPool.at(Vector3(-15, 10.6, 5)) != null)

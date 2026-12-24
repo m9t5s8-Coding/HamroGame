@@ -30,9 +30,11 @@ static func resolve_field(field: ToneField, caster: Player) -> ChordField:
 			return ChordField.spawn(field.get_parent(), (field.global_position + other.global_position) * 0.5, chord, caster)
 	# Standing water is Tide that is already there.
 	var with_water := find(field.tone, Tone.Type.TIDE)
-	if with_water and WaterPool.at(field.global_position):
+	var pool := WaterPool.at(field.global_position)
+	if with_water and pool:
 		field.consume()
-		return ChordField.spawn(field.get_parent(), field.global_position, with_water, caster)
+		var spreads := pool.conducts and with_water.behaviour == ChordData.Behaviour.PULSE
+		return ChordField.spawn(field.get_parent(), field.global_position, with_water, caster, pool if spreads else null)
 	return null
 
 
