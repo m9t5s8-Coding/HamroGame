@@ -5,6 +5,7 @@ const CHORDS: Array[ChordData] = [
 	preload("res://data/chords/live_water.tres"),
 	preload("res://data/chords/mist_veil.tres"),
 	preload("res://data/chords/stormline.tres"),
+	preload("res://data/chords/firewalk.tres"),
 ]
 ## Fields must come within this share of their combined radius.
 const TOUCH := 0.85
@@ -19,6 +20,7 @@ static func find(x: Tone.Type, y: Tone.Type) -> ChordData:
 
 ## A field was just laid. Returns the Chord it formed, or null.
 static func resolve_field(field: ToneField, caster: Player) -> ChordField:
+	field.caster = caster
 	for other in ToneField.active():
 		var chord := find(field.tone, other.tone)
 		if other == field or chord == null:
@@ -31,6 +33,11 @@ static func resolve_field(field: ToneField, caster: Player) -> ChordField:
 	# Standing water is Tide that is already there.
 	var with_water := find(field.tone, Tone.Type.TIDE)
 	var pool := WaterPool.at(field.global_position)
+	if pool and field.tone == Tone.Type.EMBER:
+		field.consume()
+		Burst.spawn(field.get_parent(), field.global_position, Color("eef6f4"), 20, 4.0, 0.16)
+		EventBus.notice.emit("The water puts it out")
+		return null
 	if with_water and pool:
 		field.consume()
 		var spreads := pool.conducts and with_water.behaviour == ChordData.Behaviour.PULSE

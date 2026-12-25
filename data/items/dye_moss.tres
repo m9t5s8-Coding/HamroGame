@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://systems/inventory/item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"dye_moss"
+display_name = "Dye Moss"
+description = "Stains everything except cloth, until boiled."
+kind = 0
+strength = 1
+price = 9

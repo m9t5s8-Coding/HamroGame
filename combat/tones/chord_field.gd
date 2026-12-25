@@ -5,6 +5,7 @@ extends Node3D
 const STORM_REACH := 9.0
 const STORM_JUMPS := 5
 const SPREAD_TIME := 3.6
+const WALK_SPEED := 3.4
 
 var chord: ChordData
 var caster: Player
@@ -19,6 +20,8 @@ var _age := 0.0
 var _next_pulse := 0.4
 var _disc: MeshInstance3D
 var _clouds: Array[MeshInstance3D] = []
+## Which way a Firewalk travels: away from whoever made it.
+var _heading := Vector3.FORWARD
 
 
 static func spawn(parent: Node, at: Vector3, data: ChordData, by: Player, over: WaterPool = null) -> ChordField:
@@ -30,6 +33,12 @@ static func spawn(parent: Node, at: Vector3, data: ChordData, by: Player, over: 
 	field.caster = by
 	parent.add_child(field)
 	field.global_position = (WaterPool.surface(over.global_position) if over else at) + Vector3.UP * 0.02
+	if data.behaviour == ChordData.Behaviour.FIREWALK:
+		var away := field.global_position - by.global_position
+		away.y = 0.0
+		field._heading = away.normalized() if away.length() > 0.5 else Vector3(-sin(by.facing), 0, -cos(by.facing))
+		field._build_flames()
+	Hearing.noise(field, at, Hearing.CHORD)
 	Sfx.play(Tone.SOUNDS[data.a], at)
 	Sfx.play(Tone.SOUNDS[data.b], at)
 	EventBus.chord_formed.emit(data)
@@ -67,6 +76,8 @@ func contains(point: Vector3, height := 2.0) -> bool:
 
 func _physics_process(delta: float) -> void:
 	_age += delta
+	if chord.behaviour == ChordData.Behaviour.FIREWALK:
+		_walk(delta)
 	if _age >= duration:
 		queue_free()
 	elif _age >= _next_pulse and _age < duration - 0.2:
@@ -75,6 +86,7 @@ func _physics_process(delta: float) -> void:
 		match chord.behaviour:
 			ChordData.Behaviour.PULSE: _pulse()
 			ChordData.Behaviour.STORM: _storm()
+			ChordData.Behaviour.FIREWALK: _scorch()
 
 
 ## Live Water: shocks everyone standing in it.
@@ -116,8 +128,49 @@ func _storm() -> void:
 		Sfx.play(&"zap", global_position, 0.0, 1.0)
 
 
+## A wall of flame that moves over the ground until something solid stops it.
+func _walk(delta: float) -> void:
+	# Running through it between two pulses still sets an enemy alight.
+	for enemy: Enemy in get_tree().get_nodes_in_group(&"enemies"):
+		if not enemy.is_burning() and _in_flames(enemy.global_position):
+			enemy.ignite(Tone.burn_from(caster.make_hit(chord.multiplier * _power(), 0.0, true)), Tone.BURN_TIME)
+	var next := global_position + _heading * WALK_SPEED * delta
+	var space := get_world_3d().direct_space_state
+	var ahead := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP, next + Vector3.UP + _heading * 0.6, 1)
+	get_tree().call_group(&"brush", &"touch_fire", global_position, radius * 0.7)
+	if not space.intersect_ray(ahead).is_empty():
+		return
+	var down := space.intersect_ray(PhysicsRayQueryParameters3D.create(next + Vector3.UP * 1.5, next + Vector3.DOWN * 3.0, 1))
+	global_position = down.position + Vector3.UP * 0.03 if down else next
+
+
+## Everyone within a step of the wall burns.
+func _scorch() -> void:
+	Sfx.play(&"fire", global_position, -4.0)
+	for enemy: Enemy in get_tree().get_nodes_in_group(&"enemies"):
+		if _in_flames(enemy.global_position):
+			var hit := caster.make_hit(chord.multiplier * _power(), chord.composure, true)
+			enemy.hurtbox.receive(hit)
+			enemy.ignite(Tone.burn_from(hit), Tone.BURN_TIME)
+	if _in_flames(caster.global_position):
+		var burn := HitInfo.new()
+		burn.source = self
+		burn.unblockable = true
+		burn.power = caster.health.maximum * chord.self_harm / DamageCalc.mitigation(GameState.defence())
+		caster.hurtbox.receive(burn)
+
+
+func _in_flames(point: Vector3) -> bool:
+	var offset := point - global_position
+	return absf(offset.dot(_heading)) < 1.4 and absf(offset.dot(_heading.rotated(Vector3.UP, PI * 0.5))) < radius and absf(offset.y) < 1.6
+
+
+func _power() -> float:
+	return 1.0 + GameState.perk(&"chord_power")
+
+
 func _shock(enemy: Enemy) -> void:
-	var hit := caster.make_hit(chord.multiplier, chord.composure, true)
+	var hit := caster.make_hit(chord.multiplier * _power(), chord.composure, true)
 	hit.from_volt = true
 	enemy.hurtbox.receive(hit)
 	Burst.spawn(get_parent(), enemy.hurtbox.global_position, Color("e6d8ff"), 8, 6.0, 0.07)
@@ -139,6 +192,22 @@ func _build_clouds() -> void:
 		_clouds.append(puff)
 
 
+func _build_flames() -> void:
+	_disc.visible = false
+	var look := StandardMaterial3D.new()
+	look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	for i in 13:
+		var tongue := MeshInstance3D.new()
+		tongue.mesh = Toon.cone(0.42, 0.0, 1.7)
+		look = look.duplicate()
+		look.albedo_color = Color("ff8a3c") if i % 2 else Color("ffd25a")
+		tongue.material_override = look
+		tongue.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		tongue.position = _heading.rotated(Vector3.UP, PI * 0.5) * radius * (i - 6) / 6.5 + Vector3.UP * 0.7 + _heading * 0.25 * (i % 2)
+		add_child(tongue)
+		_clouds.append(tongue)
+
+
 func _process(_delta: float) -> void:
 	var grow := ease(clampf(_age / 0.2, 0.0, 1.0), 0.3)
 	var strength := clampf((duration - _age) / 0.4, 0.0, 1.0)
@@ -148,3 +217,5 @@ func _process(_delta: float) -> void:
 		_disc.set_instance_shader_parameter("charge", 1.0 - clampf((_next_pulse - _age) / chord.interval, 0.0, 1.0))
 	for i in _clouds.size():
 		_clouds[i].scale = Vector3.ONE * maxf(grow * strength * (1.0 + 0.12 * sin(_age * 1.7 + i)), 0.01)
+		if chord.behaviour == ChordData.Behaviour.FIREWALK:
+			_clouds[i].scale.y *= 1.0 + 0.35 * sin(_age * 17.0 + i * 2.1)

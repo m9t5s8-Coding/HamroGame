@@ -1,0 +1,28 @@
+{
+	"speaker": "A cold hearth",
+	"start": [
+		{
+			"go": "a"
+		}
+	],
+	"nodes": {
+		"a": {
+			"text": "A fire ring, nine stones. Five round houses with their doors to the middle: one large to the north, two to each side. You have stood exactly here before, this morning, and it was warm.",
+			"choices": [
+				{
+					"text": "This is Kaathu.",
+					"go": "b"
+				}
+			]
+		},
+		"b": {
+			"text": "Scratched into the hearthstone, small and neat: WE WILL COME BACK FOR THEM.",
+			"do": "event:testimony:ruin",
+			"choices": [
+				{
+					"text": "Leave it as it is."
+				}
+			]
+		}
+	}
+}

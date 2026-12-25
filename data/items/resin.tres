@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://systems/inventory/item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"resin"
+display_name = "Slow Resin"
+description = "Still warm from the tree."
+kind = 0
+strength = 1
+price = 10

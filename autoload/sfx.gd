@@ -54,6 +54,15 @@ func _ready() -> void:
 				+ sin(TAU * 1977.0 * t) * 0.15 * exp(-t * 6.0)) * exp(-t * 3.2)),
 		&"zap": _make(0.3, func(t: float, n: float) -> float:
 			return (signf(sin(TAU * (90.0 + 60.0 * sin(t * 90.0)) * t)) * 0.35 + n * 0.5) * exp(-t * 12.0), 0.7),
+		&"fire": _make(0.7, func(t: float, n: float) -> float: return n * (0.4 + 0.6 * absf(sin(t * 47.0) * sin(t * 31.0))) * minf(t * 14.0, 1.0) * exp(-t * 4.0), 0.3),
+		&"growl": _make(0.7, func(t: float, n: float) -> float:
+			return (fposmod(t * (62.0 + 14.0 * sin(t * 9.0)), 1.0) - 0.5 + n * 0.4) * 0.7 * sin(PI * t / 0.7), 0.3),
+		&"howl": _make(1.3, func(t: float, _n: float) -> float:
+			return (sin(TAU * (240.0 * t + 60.0 * (1.0 - cos(t * 2.4)))) * 0.4 + sin(TAU * (480.0 * t + 120.0 * (1.0 - cos(t * 2.4)))) * 0.12) * sin(PI * t / 1.3)),
+		&"voice_low": _make(1.6, _voice.bind(146.8), 1.0),
+		&"voice_mid": _make(1.6, _voice.bind(220.0), 1.0),
+		&"voice_high": _make(1.6, _voice.bind(329.6), 1.0),
+		&"crack": _make(0.3, func(t: float, n: float) -> float: return n * exp(-fmod(t, 0.09) * 60.0) * exp(-t * 7.0) * 0.9, 0.6),
 		&"wind": _make(0.6, func(t: float, n: float) -> float: return n * sin(PI * t / 0.6) * 0.6, 0.06),
 		&"clang": _make(0.35, func(t: float, n: float) -> float:
 			return (sin(TAU * 830.0 * t) * 0.4 + sin(TAU * 1410.0 * t) * 0.3 + n * 0.4 * exp(-t * 80.0)) * exp(-t * 14.0)),
@@ -100,6 +109,17 @@ func loop_stream(smoothing: float) -> AudioStreamWAV:
 	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	stream.loop_end = 3 * RATE - 220
 	return stream
+
+
+## A wordless sung note: a buzz shaped by two formants.
+static func _voice(t: float, n: float, pitch: float) -> float:
+	var sway := pitch * t + 1.2 * sin(TAU * 5.0 * t) * minf(t, 0.4)
+	var sum := 0.0
+	for k in range(1, 9):
+		var f := pitch * k
+		var shape := exp(-pow((f - 620.0) / 260.0, 2.0)) + 0.6 * exp(-pow((f - 1050.0) / 220.0, 2.0)) + 0.25 / k
+		sum += sin(TAU * sway * k) * shape
+	return (sum * 0.2 + n * 0.015) * minf(t * 8.0, 1.0) * minf((1.6 - t) * 4.0, 1.0)
 
 
 ## smoothing below 1 low-passes the noise input, turning hiss into air or water.

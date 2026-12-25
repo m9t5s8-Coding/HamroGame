@@ -1,8 +1,6 @@
 extends Node3D
 ## Title screen over a live view of Tolli as the player last left it.
 
-const VALLEY := "res://world/regions/dhunvale/dhunvale.tscn"
-
 var _camera: Camera3D
 var _angle := 0.6
 var _new_button: Button
@@ -114,4 +112,4 @@ func _enter() -> void:
 	var tween := create_tween()
 	tween.tween_property(_shade, "color:a", 1.0, 0.6)
 	await tween.finished
-	get_tree().change_scene_to_file(VALLEY)
+	get_tree().change_scene_to_file(Region.SCENES[GameState.region])

@@ -1,0 +1,19 @@
+{
+	"speaker": "An open book",
+	"start": [
+		{
+			"go": "a"
+		}
+	],
+	"nodes": {
+		"a": {
+			"text": "A roll of names, in three columns: Low, Middle, High. At the foot, in another hand: \"The conductor asks that her name be left off, so that no one feels obliged to relieve her.\"",
+			"do": "event:testimony:names",
+			"choices": [
+				{
+					"text": "Read it again, aloud."
+				}
+			]
+		}
+	}
+}

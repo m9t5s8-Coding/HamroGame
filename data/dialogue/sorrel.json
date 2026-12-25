@@ -1,0 +1,89 @@
+{
+	"speaker": "Sorrel Ashkee",
+	"start": [
+		{
+			"if": "done:colour",
+			"go": "done"
+		},
+		{
+			"if": "quest:colour:1",
+			"go": "back"
+		},
+		{
+			"if": "quest:colour:0",
+			"go": "look"
+		},
+		{
+			"if": "did:ulle_intro",
+			"go": "ask"
+		},
+		{
+			"go": "busy"
+		}
+	],
+	"nodes": {
+		"busy": {
+			"text": "Hm? Speak to Ulle, if you've just come. I'm stirring.",
+			"choices": [
+				{
+					"text": "Goodbye."
+				}
+			]
+		},
+		"ask": {
+			"text": "You see this jar? It's empty. It has always been empty. I dust it, I put it back between the red and the gold, and I have no idea why there is a space there.",
+			"choices": [
+				{
+					"text": "Something is missing.",
+					"go": "quest"
+				},
+				{
+					"text": "Sorry, I'm in a hurry."
+				}
+			]
+		},
+		"quest": {
+			"text": "Yes! Nobody else can see that. There are three old paintings: one in the west ruin, one by the east road, one at the rim of the sinkhole. Look at them for me. Not at what's there. At what isn't.",
+			"choices": [
+				{
+					"text": "I'll look.",
+					"do": "quest:colour"
+				}
+			]
+		},
+		"look": {
+			"text": "The west ruin, the east road, the rim of the sinkhole. Look for the hole in them.",
+			"choices": [
+				{
+					"text": "Goodbye."
+				}
+			]
+		},
+		"back": {
+			"text": "Well? What was it?",
+			"choices": [
+				{
+					"text": "Berries, a sunrise, and the inside of a mouth, singing.",
+					"go": "found"
+				}
+			]
+		},
+		"found": {
+			"text": "Berries, and a sunrise, and... oh. Oh, it's pink. No. It's more than pink, it's the colour things are when they're about to start. I'll have it on every line by tonight. Here, the first ribbon.",
+			"do": "event:colour_found",
+			"choices": [
+				{
+					"text": "It suits the place."
+				}
+			]
+		},
+		"done": {
+			"text": "I still don't know what it's called. I'm leaving the label blank. On purpose, this time.",
+			"choices": [
+				{
+					"text": "Goodbye."
+				}
+			]
+		}
+	}
+}

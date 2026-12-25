@@ -31,6 +31,7 @@ const PATHS: Array[Array] = [
 	[Vector2(0, 0), Vector2(6, 15), Vector2(6, 34), Vector2(22, 64), Vector2(42, 88)],
 	[Vector2(0, 0), Vector2(-15, 0), Vector2(-40, 4), Vector2(-84, 14)],
 	[Vector2(16, 3), Vector2(20, -10), Vector2(27, -20)],
+	[Vector2(42, 88), Vector2(32, 98), Vector2(26, 110)],
 ]
 ## Barley fields: x, z, half width, half depth.
 const FIELDS: Array[Vector4] = [

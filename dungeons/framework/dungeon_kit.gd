@@ -6,8 +6,12 @@ const WALL := Color("3d5b6b")
 const TRIM := Color("8a7a4e")
 const WALL_THICK := 1.0
 
+## Each dungeon sets these before building.
+static var wall_colour := WALL
+static var floor_colour := FLOOR
 
-static func block(parent: Node3D, from: Vector3, to: Vector3, colour := WALL, grid := 0.25) -> StaticBody3D:
+
+static func block(parent: Node3D, from: Vector3, to: Vector3, colour := wall_colour, grid := 0.25) -> StaticBody3D:
 	var size := (to - from).abs()
 	var body := StaticBody3D.new()
 	body.collision_layer = 1
@@ -26,7 +30,7 @@ static func block(parent: Node3D, from: Vector3, to: Vector3, colour := WALL, gr
 	return body
 
 
-static func floor_slab(parent: Node3D, x0: float, x1: float, z0: float, z1: float, y: float, colour := FLOOR) -> void:
+static func floor_slab(parent: Node3D, x0: float, x1: float, z0: float, z1: float, y: float, colour := floor_colour) -> void:
 	block(parent, Vector3(x0, y - 1.0, z0), Vector3(x1, y, z1), colour, 0.5)
 
 
@@ -55,7 +59,7 @@ static func _piece(parent: Node3D, along_x: bool, at: float, start: float, end: 
 ## A sloping floor between two edge midpoints.
 static func ramp(parent: Node3D, from: Vector3, to: Vector3, width: float) -> void:
 	var length := from.distance_to(to)
-	var body := block(parent, Vector3(-width * 0.5, -0.5, -length * 0.5), Vector3(width * 0.5, 0.5, length * 0.5), FLOOR, 0.5)
+	var body := block(parent, Vector3(-width * 0.5, -0.5, -length * 0.5), Vector3(width * 0.5, 0.5, length * 0.5), floor_colour, 0.5)
 	var direction := (to - from).normalized()
 	body.basis = Basis.looking_at(direction)
 	body.position = (from + to) * 0.5 - body.basis.y * 0.5

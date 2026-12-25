@@ -17,14 +17,15 @@ const CONTROLS := """{move}  move      {jump}  jump
 {skill_1}  Tone Thread   {skill_2}  Cast Field   {skill_3}  Pull Thread
 {swap_tone}  change Tone      {loom_step}  Loom Step
 {flask}  flask    {interact}  talk / use    {character}  character
-{lock_on}  lock on      Esc  menu
+{lock_on}  lock on      {walk}  walk quietly      Esc  menu
 
 Testing:  1 enemy   2 slow   3 no damage
 4 hit areas   5 refill   6 travel   7 level up
 8 later in the day   9 rain
 Backspace  restart            H  hide this"""
 ## Sounds that mean danger, for captions.
-const CAPTIONS: Dictionary[StringName, String] = {&"tell": "quick warning", &"tell_heavy": "deep warning", &"toll": "a great bell tolls"}
+const CAPTIONS: Dictionary[StringName, String] = {&"tell": "quick warning", &"tell_heavy": "deep warning", &"toll": "a great bell tolls",
+		&"growl": "something growls", &"howl": "a howl", &"voice_low": "a low voice", &"voice_mid": "a middle voice", &"voice_high": "a high voice"}
 
 @export var player: Player
 @export var camera_rig: CameraRig
@@ -142,6 +143,8 @@ func _draw() -> void:
 	_draw_enemies()
 	_draw_numbers()
 	_draw_stamina()
+	_draw_noise()
+	_draw_humming()
 	if player.state != Player.State.TALK:
 		_draw_vitals()
 		_draw_skills()
@@ -236,6 +239,8 @@ func _tone_shape(tone: Tone.Type, at: Vector2, r: float, colour: Color) -> void:
 			draw_arc(at, r * 0.45, -PI * 0.2, PI * 1.3, 16, colour, 4.0, true)
 		Tone.Type.VOLT:
 			draw_polyline([at + Vector2(r * 0.4, -r), at + Vector2(-r * 0.5, r * 0.1), at + Vector2(r * 0.4, 0), at + Vector2(-r * 0.4, r)], colour, 5.0, true)
+		Tone.Type.EMBER:
+			draw_polyline([at + Vector2(-r * 0.7, r), at + Vector2(-r * 0.8, -r * 0.1), at + Vector2(-r * 0.2, r * 0.2), at + Vector2(0, -r), at + Vector2(r * 0.8, r * 0.1), at + Vector2(r * 0.7, r)], colour, 4.0, true)
 		Tone.Type.GALE:
 			for i in 3:
 				draw_arc(at + Vector2(0, (i - 1) * r * 0.7 + r * 0.6), r, -PI * 0.8, -PI * 0.2, 14, colour, 4.0, true)
@@ -257,7 +262,7 @@ func _draw_boss() -> void:
 	var at := Vector2((size.x - width) * 0.5, 74)
 	_text(boss.data.display_name, Vector2(size.x * 0.5, 58), 28, PAPER, true)
 	_bar(Rect2(at, Vector2(width, 18)), boss.health.ratio(), HEALTH)
-	for notch in Ondru.PHASES:
+	for notch in boss.phase_marks:
 		draw_line(at + Vector2(width * notch, -3), at + Vector2(width * notch, 21), PAPER, 2.0)
 	var open := boss.composure.is_open
 	_bar(Rect2(at + Vector2(0, 26), Vector2(width, 7)), 1.0 if open else boss.composure.ratio(), Color.WHITE if open else COMPOSURE)
@@ -277,8 +282,8 @@ func _draw_quest() -> void:
 
 ## A strip of directions; the diamond marks the current quest step.
 func _draw_compass() -> void:
-	var valley := owner as Dhunvale
-	if valley == null or player.state == Player.State.TALK:
+	var region := owner as Region
+	if region == null or player.state == Player.State.TALK:
 		return
 	var centre := Vector2(size.x * 0.5, 44)
 	var half := 260.0
@@ -292,7 +297,7 @@ func _draw_compass() -> void:
 			_text(["N", "E", "S", "W"][i / 4], at + Vector2(0, 8), 24, PAPER, true)
 		else:
 			draw_line(at - Vector2(0, 5), at + Vector2(0, 5), Color(PAPER, 0.5), 2.0)
-	var goal: Variant = valley.quest_target()
+	var goal: Variant = region.quest_target()
 	if goal is Vector3:
 		var offset: Vector3 = goal - player.global_position
 		var x := clampf(_compass_x(atan2(-offset.x, -offset.z)), -half, half)
@@ -337,6 +342,35 @@ func _draw_stamina() -> void:
 	draw_arc(centre, 56, PI * 0.3 - PI * 0.6 * ratio, PI * 0.3, 24, STAMINA, 5.0, true)
 
 
+## In places that listen: how far the last sound carried, as widening arcs by the player.
+func _draw_noise() -> void:
+	Hearing.last_level = move_toward(Hearing.last_level, 0.0, get_process_delta_time() * 14.0)
+	var arena := owner as Arena
+	if arena == null or not arena.listens or player.state == Player.State.TALK:
+		return
+	var at := player.get_global_transform_interpolated().origin + Vector3.UP * 1.2
+	if camera_rig.camera.is_position_behind(at):
+		return
+	var centre := camera_rig.camera.unproject_position(at) - Vector2(30, 0)
+	var bars := 0 if Hearing.last_level < 1.0 else (1 if Hearing.last_level < 5.0 else (2 if Hearing.last_level < 11.0 else 3))
+	for i in 3:
+		var lit := i < bars
+		draw_arc(centre, 34.0 + i * 11.0, PI * 0.8, PI * 1.2, 12, INK, 8.0, true)
+		draw_arc(centre, 34.0 + i * 11.0, PI * 0.8, PI * 1.2, 12, Color(HEALTH if bars == 3 else PAPER, 1.0 if lit else 0.2), 4.0, true)
+
+
+## The Tuning Fork: a ring over unopened chests nearby, even through walls.
+func _draw_humming() -> void:
+	if GameState.perk(&"reveal") <= 0.0:
+		return
+	for chest: Chest in get_tree().get_nodes_in_group(&"chests"):
+		var at := chest.global_position + Vector3.UP * 0.8
+		if chest.is_opened() or at.distance_to(player.global_position) > 32.0 or camera_rig.camera.is_position_behind(at):
+			continue
+		var spread := fposmod(Time.get_ticks_msec() * 0.0008, 1.0)
+		draw_arc(camera_rig.camera.unproject_position(at), 10.0 + 26.0 * spread, 0, TAU, 28, Color(COMPOSURE, 1.0 - spread), 3.0, true)
+
+
 func _draw_enemies() -> void:
 	for enemy: Enemy in get_tree().get_nodes_in_group(&"enemies"):
 		var locked := camera_rig.lock_target == enemy
@@ -355,7 +389,9 @@ func _draw_enemies() -> void:
 		_bar(Rect2(top + Vector2(-60, -18), Vector2(120, 10)), enemy.health.ratio(), HEALTH)
 		var open := enemy.composure.is_open
 		_bar(Rect2(top + Vector2(-60, -5), Vector2(120, 5)), 1.0 if open else enemy.composure.ratio(), Color.WHITE if open else COMPOSURE)
-		if enemy.wet_time > 0.0:
+		if enemy.is_burning():
+			_tone_shape(Tone.Type.EMBER, top + Vector2(78, -8), 8, Tone.COLOURS[Tone.Type.EMBER])
+		elif enemy.wet_time > 0.0:
 			_tone_shape(Tone.Type.TIDE, top + Vector2(78, -8), 8, BREATH)
 
 

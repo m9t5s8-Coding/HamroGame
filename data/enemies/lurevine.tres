@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://actors/enemies/enemy_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Lurevine"
+health = 100.0
+composure = 45.0
+opening_time = 3.0
+notice_range = 12.0
+level_range = Vector2i(8, 16)
+xp_share = 0.04
+material_id = &"amberwood"
+material_chance = 0.7

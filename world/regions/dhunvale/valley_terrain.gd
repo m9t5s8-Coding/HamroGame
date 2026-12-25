@@ -14,20 +14,7 @@ var _canal_water: Node3D
 func _ready() -> void:
 	if _mesh == null:
 		_build_ground()
-	var ground := MeshInstance3D.new()
-	ground.mesh = _mesh
-	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(ground)
-	var body := StaticBody3D.new()
-	body.collision_layer = 1
-	body.collision_mask = 0
-	var collider := CollisionShape3D.new()
-	collider.shape = _shape
-	# The height map uses one-metre cells, so it is stored at half size and doubled.
-	collider.scale = Vector3.ONE * CELL
-	body.add_child(collider)
-	add_child(body)
-	_build_edge(body)
+	GroundBuilder.place(self, _mesh, _shape, CELL, ValleyShape.EDGE)
 	_build_river()
 	_build_canal_water()
 	_plant()
@@ -48,66 +35,18 @@ func _exit_tree() -> void:
 
 
 func _build_ground() -> void:
-	var side := int(ValleyShape.EXTENT * 2.0 / CELL) + 1
-	var heights := PackedFloat32Array()
-	heights.resize(side * side)
-	for row in side:
-		for column in side:
-			heights[row * side + column] = ValleyShape.height(column * CELL - ValleyShape.EXTENT, row * CELL - ValleyShape.EXTENT)
-	var points := PackedVector3Array()
-	var normals := PackedVector3Array()
-	var weights := PackedColorArray()
-	var indices := PackedInt32Array()
-	points.resize(side * side)
-	normals.resize(side * side)
-	weights.resize(side * side)
-	for row in side:
-		for column in side:
-			var i := row * side + column
-			var x := column * CELL - ValleyShape.EXTENT
-			var z := row * CELL - ValleyShape.EXTENT
-			points[i] = Vector3(x, heights[i], z)
-			var west := heights[i - 1] if column > 0 else heights[i]
-			var east := heights[i + 1] if column < side - 1 else heights[i]
-			var north := heights[i - side] if row > 0 else heights[i]
-			var south := heights[i + side] if row < side - 1 else heights[i]
-			normals[i] = Vector3(west - east, CELL * 2.0, north - south).normalized()
-			var path := 1.0 - smoothstep(0.8, 3.0, ValleyShape.path_distance(x, z))
-			var plaza := 1.0 - smoothstep(11.0, 14.0, Vector2(x, z).length())
-			var canal := 1.0 - smoothstep(3.0, 6.0, ValleyShape.canal_at(x, z).x)
-			weights[i] = Color(maxf(path, plaza), 1.0 if ValleyShape.in_field(x, z) else 0.0, canal)
-			if row < side - 1 and column < side - 1:
-				indices.append_array([i, i + 1, i + side, i + 1, i + side + 1, i + side])
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = points
-	arrays[Mesh.ARRAY_NORMAL] = normals
-	arrays[Mesh.ARRAY_COLOR] = weights
-	arrays[Mesh.ARRAY_INDEX] = indices
-	_mesh = ArrayMesh.new()
-	_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	var material := ShaderMaterial.new()
 	material.shader = preload("res://shaders/terrain.gdshader")
-	_mesh.surface_set_material(0, material)
-	for i in heights.size():
-		heights[i] /= CELL
-	_shape = HeightMapShape3D.new()
-	_shape.map_width = side
-	_shape.map_depth = side
-	_shape.map_data = heights
+	var made := GroundBuilder.build(ValleyShape.EXTENT, CELL, ValleyShape.height, _paint, material)
+	_mesh = made[0]
+	_shape = made[1]
 
 
-## Unseen walls where the mountains become too steep.
-func _build_edge(body: StaticBody3D) -> void:
-	for i in 36:
-		var angle := TAU * i / 36.0
-		var wall := CollisionShape3D.new()
-		var box := BoxShape3D.new()
-		box.size = Vector3(32, 120, 2)
-		wall.shape = box
-		wall.position = Vector3(sin(angle), 0.0, cos(angle)) * ValleyShape.EDGE + Vector3.UP * 30.0
-		wall.rotation.y = angle
-		body.add_child(wall)
+static func _paint(x: float, z: float) -> Color:
+	var path := 1.0 - smoothstep(0.8, 3.0, ValleyShape.path_distance(x, z))
+	var plaza := 1.0 - smoothstep(11.0, 14.0, Vector2(x, z).length())
+	var canal := 1.0 - smoothstep(3.0, 6.0, ValleyShape.canal_at(x, z).x)
+	return Color(maxf(path, plaza), 1.0 if ValleyShape.in_field(x, z) else 0.0, canal)
 
 
 static func _water_material() -> ShaderMaterial:

@@ -1,0 +1,76 @@
+{
+	"speaker": "Brakka",
+	"start": [
+		{
+			"if": "quest:listening:1",
+			"go": "teach"
+		},
+		{
+			"if": "!did:ulle_intro",
+			"go": "wait"
+		},
+		{
+			"if": "sylvane_released",
+			"go": "after"
+		},
+		{
+			"go": "idle"
+		}
+	],
+	"nodes": {
+		"wait": {
+			"text": "See Ulle first. North side, the big house. Quietly.",
+			"choices": [
+				{
+					"text": "Goodbye."
+				}
+			]
+		},
+		"teach": {
+			"text": "Ulle sent you for fire? I keep the only one in Kaathu. Everyone's afraid of the crackle. Give me your bell.",
+			"choices": [
+				{
+					"text": "What are you doing?",
+					"go": "how"
+				}
+			]
+		},
+		"how": {
+			"text": "Holding it to the flame till it learns the note. There. Hear it? That's Ember. It lights what's dry, it does nothing to what's wet, and with wind behind it, it walks.",
+			"do": "learn:ember;event:learn_ember",
+			"choices": [
+				{
+					"text": "With wind behind it?",
+					"go": "chord"
+				},
+				{
+					"text": "Thank you."
+				}
+			]
+		},
+		"chord": {
+			"text": "Lay Ember, then lay Gale on it. The fire goes away from you, in a line. Don't be standing in the line. And thorns, bark, spores: they hate it.",
+			"choices": [
+				{
+					"text": "Thank you."
+				}
+			]
+		},
+		"idle": {
+			"text": "Dry wood burns, wet wood sulks. That's all I know, and it's enough.",
+			"choices": [
+				{
+					"text": "Goodbye."
+				}
+			]
+		},
+		"after": {
+			"text": "Crackle all you like, I told it. And it did.",
+			"choices": [
+				{
+					"text": "Goodbye."
+				}
+			]
+		}
+	}
+}

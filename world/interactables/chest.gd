@@ -12,6 +12,7 @@ var _use: Interactable
 
 
 func _ready() -> void:
+	add_to_group(&"chests")
 	Props.box(self, Vector3(1.2, 0.6, 0.8), Color("8a5a36"), Vector3.ZERO)
 	for side: float in [-0.42, 0.42]:
 		Toon.part(self, Props.box_mesh(Vector3(0.1, 0.64, 0.86)), Props.BRONZE, Vector3(side, 0.32, 0))

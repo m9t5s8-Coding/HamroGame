@@ -8,6 +8,8 @@ extends Resource
 @export var composure := 40.0
 @export var opening_time := 3.0
 @export var notice_range := 14.0
+## The level it is found at. Camps follow the player's level but stay inside this range.
+@export var level_range := Vector2i(1, 16)
 
 @export_group("Rewards")
 ## Share of one level's XP.

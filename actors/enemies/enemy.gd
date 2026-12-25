@@ -10,9 +10,14 @@ const YANK_TIME := 0.32
 @export var level := 1
 
 var wet_time := 0.0
+var burn_time := 0.0
+## Wood takes fire badly.
+var burn_scale := 1.0
 ## Too heavy to push or drag.
 var is_heavy := false
 var is_boss := false
+## Health shares where a boss changes, drawn on its bar.
+var phase_marks: Array[float] = []
 ## Camera distance while locked on. Zero keeps the camera's default.
 var camera_distance := 0.0
 var bar_height := 1.55
@@ -23,6 +28,8 @@ var _target: Player
 var _disc: TelegraphDisc
 var _flash := 0.0
 var _yank_left := 0.0
+var _burn_hit: HitInfo
+var _burn_wait := 0.0
 
 @onready var health: HealthComponent = $Health
 @onready var composure: ComposureComponent = $Composure
@@ -54,6 +61,8 @@ func _physics_process(raw_delta: float) -> void:
 		wet_time -= delta
 		if wet_time <= 0.0:
 			_on_wet_changed(false)
+	if burn_time > 0.0:
+		_burn(delta)
 	if _target == null:
 		_target = get_tree().get_first_node_in_group(&"player") as Player
 	_yank_left = maxf(_yank_left - delta, 0.0)
@@ -83,11 +92,40 @@ func _process(delta: float) -> void:
 # --- Used by other systems --------------------------------------------------
 
 func set_level(new_level: int) -> void:
-	level = new_level
+	level = clampi(new_level, data.level_range.x, data.level_range.y)
 	health.reset(data.health * StatCurves.enemy_health_scale(level))
 
 
+func is_burning() -> bool:
+	return burn_time > 0.0
+
+
+## Sets this alight. Water puts it out, and something wet only steams.
+func ignite(hit: HitInfo, seconds: float) -> void:
+	if wet_time > 0.0 or WaterPool.at(global_position) or WorldSky.raining_here:
+		wet_time = minf(wet_time, 0.01)
+		return
+	if burn_time <= 0.0:
+		_burn_wait = 0.5
+		_on_ignited()
+	_burn_hit = hit
+	burn_time = maxf(burn_time, seconds)
+
+
+func _burn(delta: float) -> void:
+	burn_time -= delta
+	_burn_wait -= delta
+	if _burn_wait > 0.0 or health.is_dead or hurtbox.invulnerable:
+		return
+	_burn_wait = 0.5
+	var amount := DamageCalc.compute(_burn_hit, StatCurves.enemy_defence(level), composure.is_open) * burn_scale * (1.0 + GameState.perk(&"burn_power"))
+	EventBus.hit_landed.emit(hurtbox.global_position + Vector3.UP * 0.7, amount, false, false)
+	Burst.spawn(get_parent(), hurtbox.global_position, Tone.COLOURS[Tone.Type.EMBER], 5, 3.0, 0.09)
+	health.damage(amount)
+
+
 func soak(seconds: float) -> void:
+	burn_time = 0.0
 	if wet_time <= 0.0:
 		_on_wet_changed(true)
 	wet_time = maxf(wet_time, seconds)
@@ -238,6 +276,10 @@ func _interrupt() -> void:
 
 
 func _on_wet_changed(_wet: bool) -> void:
+	pass
+
+
+func _on_ignited() -> void:
 	pass
 
 

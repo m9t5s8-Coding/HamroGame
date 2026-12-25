@@ -2,7 +2,7 @@ class_name ChordData
 extends Resource
 ## What two Tones make when they touch.
 
-enum Behaviour { PULSE, VEIL, STORM }
+enum Behaviour { PULSE, VEIL, STORM, FIREWALK }
 
 @export var id: StringName
 @export var display_name := ""

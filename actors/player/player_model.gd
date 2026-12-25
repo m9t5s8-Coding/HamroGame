@@ -87,7 +87,7 @@ func _dress() -> void:
 
 func _step_sound() -> void:
 	var arena := player.get_parent() as Arena
-	if arena == null or not player.is_on_floor():
+	if arena == null or not player.is_on_floor() or player.is_walking:
 		return
 	var at := player.global_position
 	var sound: StringName = &"step_water" if WaterPool.at(at) else arena.surface_at(at)
@@ -134,6 +134,13 @@ func _process(delta: float) -> void:
 			arm_l = Vector3(0.3, 0, -1.1)
 			arm_r = Vector3(0.3, 0, 1.1)
 			cloak = 0.3 if player.velocity.y > 0.0 else 1.5
+		Player.State.CLIMB:
+			var rise := clampf(player.state_time / Player.CLIMB_TIME, 0.0, 1.0)
+			arm_l = Vector3(lerpf(2.9, 0.4, rise), 0, 0.1)
+			arm_r = Vector3(lerpf(2.9, 0.4, rise), 0, -0.1)
+			legs = Vector2(1.2 * rise, -0.2)
+			lean = Vector3(-0.25, 0, 0)
+			speed = 30.0
 		Player.State.DASH:
 			lean = Vector3(-0.75, 0, 0)
 			legs = Vector2(0.9, -1.0)

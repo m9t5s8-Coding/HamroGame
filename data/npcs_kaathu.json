@@ -1,0 +1,282 @@
+{
+	"ulle": {
+		"name": "Speaker Ulle",
+		"coat": "5a7a8c",
+		"hair": "dcd6cc",
+		"skin": "9c6244",
+		"schedule": [
+			[
+				0,
+				"hall"
+			],
+			[
+				12,
+				"fire_1"
+			],
+			[
+				14,
+				"hall"
+			],
+			[
+				19,
+				"fire_1"
+			],
+			[
+				23,
+				"hall"
+			]
+		],
+		"rain": "hall",
+		"height": 0.96,
+		"scarf": "c8d96f",
+		"dialogue": "res://data/dialogue/ulle.json"
+	},
+	"brakka": {
+		"name": "Brakka",
+		"coat": "b5563c",
+		"hair": "3a2a28",
+		"skin": "7a4a34",
+		"schedule": [
+			[
+				0,
+				"hearthside"
+			]
+		],
+		"height": 1.08,
+		"beard": true,
+		"scarf": "ffb347",
+		"dialogue": "res://data/dialogue/brakka.json"
+	},
+	"sorrel": {
+		"name": "Sorrel Ashkee",
+		"coat": "d9a441",
+		"hair": "6a3a2c",
+		"skin": "c08560",
+		"schedule": [
+			[
+				0,
+				"vats"
+			],
+			[
+				13,
+				"fire_2"
+			],
+			[
+				15,
+				"vats"
+			],
+			[
+				20,
+				"fire_2"
+			],
+			[
+				23,
+				"vats"
+			]
+		],
+		"rain": "vats",
+		"scarf": "4f8fa0",
+		"dialogue": "res://data/dialogue/sorrel.json"
+	},
+	"nettle": {
+		"name": "Nettle",
+		"coat": "4f7a52",
+		"hair": "2b2a3a",
+		"skin": "c98f68",
+		"schedule": [
+			[
+				0,
+				"stall"
+			]
+		],
+		"height": 0.94,
+		"scarf": "b5563c",
+		"trade": "shop",
+		"lines": [
+			{
+				"if": "sylvane_released",
+				"say": [
+					"Listen to people! They're shouting. In the street! I sold out of slippers by noon.",
+					"I dropped a pan this morning and nobody flinched. I dropped it again to be sure."
+				]
+			},
+			{
+				"say": [
+					"Softly, please. Browse softly.",
+					"Felt soles, felt gloves, felt bells. Anything that might make a noise, I sell something to stop it."
+				]
+			}
+		]
+	},
+	"iven": {
+		"name": "Iven",
+		"coat": "6a5a68",
+		"hair": "e8e4dc",
+		"skin": "9c6244",
+		"schedule": [
+			[
+				0,
+				"in:c"
+			],
+			[
+				7,
+				"tree"
+			],
+			[
+				20.5,
+				"in:c"
+			]
+		],
+		"rain": "in:c",
+		"height": 0.9,
+		"scarf": "8fc06a",
+		"beard": true,
+		"pace": 1.2,
+		"lines": [
+			{
+				"if": "sylvane_released",
+				"say": [
+					"It has given me back a hand's width. We shook on it. Well. I shook.",
+					"I sang to the tree this morning. It didn't mind. My neighbours did."
+				]
+			},
+			{
+				"if": "rain",
+				"say": [
+					"Good weather. Rain covers a multitude of coughs."
+				]
+			},
+			{
+				"say": [
+					"That tree is on my side of the line. It was on its own side last year. We are in talks.",
+					"My grandmother's grandmother moved the village. Nobody will say from where. I asked the tree. It's thinking."
+				]
+			}
+		]
+	},
+	"lio": {
+		"name": "Lio",
+		"coat": "c8d96f",
+		"hair": "4a3328",
+		"skin": "c08560",
+		"schedule": [
+			[
+				0,
+				"in:b"
+			],
+			[
+				7,
+				"wander"
+			],
+			[
+				20,
+				"in:b"
+			]
+		],
+		"rain": "in:b",
+		"height": 0.66,
+		"scarf": "d9a441",
+		"pace": 2.6,
+		"lines": [
+			{
+				"if": "sylvane_released",
+				"say": [
+					"LA LA LA LA! See? NOTHING HAPPENS!"
+				]
+			},
+			{
+				"if": "moolu",
+				"say": [
+					"You followed a Moolu all the way? Without a noise? I always sneeze."
+				]
+			},
+			{
+				"say": [
+					"If you walk instead of running, the Moolu don't mind you. There's one by the west path. It knows where the good moss is.",
+					"We play Wolf. One person is the wolf and shuts their eyes. If I throw a stone, the wolf goes to the stone. It works on real ones too."
+				]
+			}
+		]
+	},
+	"tarn": {
+		"name": "Tarn",
+		"coat": "4a5a6c",
+		"hair": "2a2220",
+		"skin": "7a4a34",
+		"schedule": [
+			[
+				0,
+				"in:a"
+			],
+			[
+				6,
+				"north"
+			],
+			[
+				19,
+				"fire_3"
+			],
+			[
+				22,
+				"in:a"
+			]
+		],
+		"rain": "in:a",
+		"height": 1.04,
+		"scarf": "b5563c",
+		"lines": [
+			{
+				"if": "sylvane_released",
+				"say": [
+					"The guards in the grove stand still now, even if you look away. I waved at one. I think it waved."
+				]
+			},
+			{
+				"say": [
+					"Barkguards. Take your eyes off one and it's a tree again, and you'll blunt anything you have on it. So don't take your eyes off. Or bring fire.",
+					"If you find a chest out there, look at the ground beside it. If there's no shadow, leave it alone."
+				]
+			}
+		]
+	},
+	"wrenna": {
+		"name": "Wrenna",
+		"coat": "8c6a9c",
+		"hair": "6a5a4a",
+		"skin": "c98f68",
+		"schedule": [
+			[
+				0,
+				"in:d"
+			],
+			[
+				7,
+				"loom"
+			],
+			[
+				18,
+				"fire_4"
+			],
+			[
+				21.5,
+				"in:d"
+			]
+		],
+		"rain": "in:d",
+		"scarf": "e9e2d2",
+		"lines": [
+			{
+				"if": "sylvane_released",
+				"say": [
+					"My loom has a rhythm. I never noticed. I've been weaving against it for thirty years."
+				]
+			},
+			{
+				"say": [
+					"Three voices, when the wind is from the tree. You learn not to hum along. My aunt hummed along.",
+					"I weave with the shuttle wrapped. Tock, tock, tock would drive you mad here. It drove someone mad, once."
+				]
+			}
+		]
+	}
+}

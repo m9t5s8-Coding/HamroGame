@@ -6,6 +6,10 @@ const ENEMIES: Array[PackedScene] = [
 	preload("res://actors/enemies/puddlekin.tscn"),
 	preload("res://actors/enemies/bellhusk.tscn"),
 	preload("res://actors/enemies/reedback.tscn"),
+	preload("res://actors/enemies/mosswolf.tscn"),
+	preload("res://actors/enemies/sporecap.tscn"),
+	preload("res://actors/enemies/barkguard.tscn"),
+	preload("res://actors/enemies/lurevine.tscn"),
 ]
 const PLAYER_RESPAWN := 2.5
 
@@ -15,6 +19,8 @@ const PLAYER_RESPAWN := 2.5
 @export_file("*.tscn") var debug_destination := ""
 
 var arena_radius := 12.0
+## True where creatures hunt by sound, so the HUD shows how loud the player is.
+var listens := false
 
 var _next_debug_enemy := 0
 var _leaving := false

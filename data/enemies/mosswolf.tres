@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://actors/enemies/enemy_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Mosswolf"
+health = 85.0
+composure = 38.0
+opening_time = 3.0
+notice_range = 14.0
+level_range = Vector2i(8, 16)
+xp_share = 0.025
+material_id = &"spindle_silk"
+material_chance = 0.4
+charm_id = &"wolf_ear"
+charm_chance = 0.12

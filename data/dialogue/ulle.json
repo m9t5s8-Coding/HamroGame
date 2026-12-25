@@ -1,0 +1,164 @@
+{
+	"speaker": "Speaker Ulle",
+	"start": [
+		{
+			"if": "quest:listening:0",
+			"go": "intro"
+		},
+		{
+			"if": "quest:listening:4",
+			"go": "ruin"
+		},
+		{
+			"if": "quest:canopy:0",
+			"go": "after"
+		},
+		{
+			"if": "sylvane_released",
+			"go": "free"
+		},
+		{
+			"if": "done:listening",
+			"go": "go"
+		},
+		{
+			"if": "night",
+			"go": "night"
+		},
+		{
+			"go": "idle"
+		}
+	],
+	"nodes": {
+		"intro": {
+			"text": "You came by the river. And you ran up the path. Please. Here we walk.",
+			"choices": [
+				{
+					"text": "Why is everyone whispering?",
+					"go": "why"
+				},
+				{
+					"text": "I followed a bell.",
+					"go": "bell"
+				}
+			]
+		},
+		"why": {
+			"text": "Because the forest listens, and some of what listens is hungry. The wolves have no eyes. They come to whatever is loudest.",
+			"choices": [
+				{
+					"text": "Then I'll be quiet.",
+					"go": "ask"
+				}
+			]
+		},
+		"bell": {
+			"text": "A bell led you. The last thing that led anyone here was a song, and it is still going on. Inside the white tree. Three voices. It has never stopped.",
+			"choices": [
+				{
+					"text": "Who is singing?",
+					"go": "ask"
+				}
+			]
+		},
+		"ask": {
+			"text": "We do not know, and we do not ask, and I am tired of not asking. Learn to make fire from Brakka, it is the only thing the wood respects. Then go west, and look at what is there, and tell me what you see. I have never been able to say it out loud.",
+			"do": "event:ulle_intro",
+			"choices": [
+				{
+					"text": "I'll go and look."
+				}
+			]
+		},
+		"idle": {
+			"text": "Walk, Ringer. Walking is a kindness here.",
+			"choices": [
+				{
+					"text": "Goodbye."
+				}
+			]
+		},
+		"night": {
+			"text": "They sing louder at night. Or we are quieter.",
+			"choices": [
+				{
+					"text": "Goodbye."
+				}
+			]
+		},
+		"ruin": {
+			"text": "You have seen it. Say it, then.",
+			"choices": [
+				{
+					"text": "It's Kaathu. House for house.",
+					"go": "say"
+				}
+			]
+		},
+		"say": {
+			"text": "Yes. We lived there. Something slept under it, and a choir was formed to keep it asleep. The singers went into the tree of their own free will, and the rest of us ran, and built the same village again, and told the children it had always been here.",
+			"choices": [
+				{
+					"text": "They volunteered?",
+					"go": "vol"
+				},
+				{
+					"text": "Is it still asleep?",
+					"go": "vol"
+				}
+			]
+		},
+		"vol": {
+			"text": "Their names are gone. That was the price, I think, or else we were ashamed. The tree will open for you now. Be the loudest thing in it.",
+			"do": "event:ulle_ruin",
+			"choices": [
+				{
+					"text": "I'll find them."
+				}
+			]
+		},
+		"go": {
+			"text": "The tree is north, over the root bridge. There are three galleries. There were three voices.",
+			"choices": [
+				{
+					"text": "Goodbye."
+				}
+			]
+		},
+		"after": {
+			"text": "It stopped. In the middle of supper, it stopped, and we all sat there with our spoons.",
+			"choices": [
+				{
+					"text": "The thing they sang to died long ago.",
+					"go": "dead"
+				}
+			]
+		},
+		"dead": {
+			"text": "Then she sang to nothing.",
+			"choices": [
+				{
+					"text": "She didn't know. Nobody told her.",
+					"go": "told"
+				}
+			]
+		},
+		"told": {
+			"text": "No. We went away, and nobody told her. I will put the names back, if I have to ask every tree in turn. Thank you. I am going to shout something now. I have not decided what.",
+			"do": "event:ulle_after;closing_moss",
+			"choices": [
+				{
+					"text": "Go on, then."
+				}
+			]
+		},
+		"free": {
+			"text": "I shouted 'soup'. It is what came to mind.",
+			"choices": [
+				{
+					"text": "Goodbye."
+				}
+			]
+		}
+	}
+}

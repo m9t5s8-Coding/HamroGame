@@ -1,0 +1,18 @@
+{
+	"speaker": "The pews",
+	"start": [
+		{
+			"go": "a"
+		}
+	],
+	"nodes": {
+		"a": {
+			"text": "The wood has grown up round whoever sat here, slowly enough that nobody minded. Each lap holds a folded cloth. They brought something to sit on. They meant to stay a while.",
+			"choices": [
+				{
+					"text": "Go on, quietly."
+				}
+			]
+		}
+	}
+}

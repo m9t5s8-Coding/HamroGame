@@ -7,6 +7,9 @@ const THEMES: Dictionary[StringName, Array] = {
 			"valley_ending", "valley_fight"],
 	&"cistern": ["cistern_1", "cistern_2",
 			"cistern_3", "cistern_4"],
+	&"mossgrave": ["moss_strings", "moss_voices", "moss_answer", "moss_fight"],
+	&"choir": ["choir_floor", "choir_low", "choir_middle", "choir_high"],
+	&"sylvane": ["sylvane_1", "sylvane_2", "sylvane_3"],
 	&"ondru": ["ondru_1", "ondru_2", "ondru_3"],
 }
 const FOLDER := "res://audio/music/%s.ogg"
@@ -23,6 +26,8 @@ var _stream: AudioStreamSynchronized
 var _levels: Array[float] = []
 var _look := 0.0
 var _leaving := false
+## Held almost silent, for a Fermata.
+var _ducked := false
 
 
 func _ready() -> void:
@@ -44,6 +49,7 @@ func play(id: StringName, layers := 1) -> void:
 		return
 	theme = id
 	_leaving = false
+	_ducked = false
 	_stream = AudioStreamSynchronized.new()
 	_stream.stream_count = THEMES[id].size()
 	wanted.clear()
@@ -63,6 +69,10 @@ func play(id: StringName, layers := 1) -> void:
 func stop() -> void:
 	_leaving = true
 	wanted.fill(0.0)
+
+
+func set_ducked(on: bool) -> void:
+	_ducked = on
 
 
 func set_layers(count: int) -> void:
@@ -85,11 +95,12 @@ func _process(delta: float) -> void:
 		_levels[i] = move_toward(_levels[i], -4.0 if wanted[i] > 0.0 else SILENT, step)
 		_stream.set_sync_stream_volume(i, _levels[i])
 		quiet = quiet and _levels[i] <= SILENT
+	_player.volume_db = move_toward(_player.volume_db, -40.0 if _ducked else 0.0, step * 4.0)
 	if _leaving and quiet:
 		_player.stop()
 		theme = &""
 	_look -= delta
-	if theme == &"valley" and _look <= 0.0:
+	if theme in [&"valley", &"mossgrave"] and _look <= 0.0:
 		_look = 0.4
 		set_layer(FIGHT_LAYER, _is_real_fight())
 

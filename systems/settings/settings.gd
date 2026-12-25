@@ -21,7 +21,7 @@ const ACTIONS: Dictionary[StringName, String] = {
 	&"move_forward": "Forward", &"move_back": "Back", &"move_left": "Left", &"move_right": "Right",
 	&"jump": "Jump", &"dash": "Dash / sprint", &"attack": "Attack", &"heavy": "Heavy attack", &"guard": "Guard / parry",
 	&"skill_1": "Tone Thread", &"skill_2": "Cast Field", &"skill_3": "Pull Thread", &"loom_step": "Loom Step",
-	&"swap_tone": "Change Tone", &"flask": "Flask", &"interact": "Talk / use", &"character": "Character", &"lock_on": "Lock on",
+	&"swap_tone": "Change Tone", &"flask": "Flask", &"interact": "Talk / use", &"character": "Character", &"lock_on": "Lock on", &"walk": "Walk quietly",
 }
 
 var values: Dictionary[String, Variant] = {}
@@ -55,6 +55,10 @@ func put(key: String, value: Variant) -> void:
 	_apply_window(key)
 	save_file()
 	changed.emit()
+
+
+func warning_colour() -> Color:
+	return WARNING_COLOURS[int(values.warning_colour)]
 
 
 func damage_taken() -> float:

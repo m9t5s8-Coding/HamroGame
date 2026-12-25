@@ -5,13 +5,17 @@ extends CharacterBody3D
 
 signal state_changed(state: State)
 
-enum State { MOVE, DASH, ATTACK, GUARD, SKILL, DRINK, HURT, DEAD, TALK }
+enum State { MOVE, DASH, ATTACK, GUARD, SKILL, DRINK, HURT, DEAD, TALK, CLIMB }
 
 const GLIDE_FALL := 2.4
 const HURT_TIME := 0.28
 const HURT_GRACE := 0.5
 const LOOM_KEY := &"loom_step"
 const INTERACT_RANGE := 2.6
+const WALK_SPEED := 2.6
+## A ledge this far above the feet can be grabbed, so a jump reaches one about 3.4 m up.
+const GRAB_HEIGHT := 1.75
+const CLIMB_TIME := 0.42
 
 @export var tuning: PlayerTuning
 @export var camera_rig: CameraRig
@@ -31,6 +35,7 @@ var can_glide := false
 ## Deep water makes jumps lower.
 var jump_scale := 1.0
 var is_sprinting := false
+var is_walking := false
 ## The next skill costs no Breath. Granted by a Clear Moment.
 var free_skill := false
 var active_skill: SkillData
@@ -64,6 +69,10 @@ var _spawn := Transform3D.IDENTITY
 var _guard_latched := false
 var _twin_field := false
 var _trail_wait := 0.0
+var _noise_wait := 0.0
+var _still_time := 0.0
+var _climb_from := Vector3.ZERO
+var _climb_to := Vector3.ZERO
 
 @onready var health: HealthComponent = $Health
 @onready var hurtbox: Hurtbox = $Hurtbox
@@ -172,6 +181,8 @@ func on_chord_formed() -> void:
 
 func swap_tone() -> void:
 	tone = ((tone + 1) % Tone.Type.size()) as Tone.Type
+	if not GameState.knows_tone(tone):
+		tone = ((tone + 1) % Tone.Type.size()) as Tone.Type
 	Sfx.play(&"tell", global_position, -14.0, 0.8 + 0.2 * tone)
 
 
@@ -209,13 +220,16 @@ func _physics_process(delta: float) -> void:
 		State.DRINK: _drink(delta)
 		State.HURT: _hurt(delta)
 		State.DEAD, State.TALK: _brake(delta)
+		State.CLIMB: _climb()
 
-	if state != State.DASH:
+	if state != State.DASH and state != State.CLIMB:
 		_apply_gravity(delta)
 	hurtbox.invulnerable = god_mode or _grace > 0.0 or state in [State.DEAD, State.TALK] \
 			or (state == State.DASH and state_time <= _dash_safe)
-	move_and_slide()
+	if state != State.CLIMB:
+		move_and_slide()
 	_after_move()
+	_make_footsteps(delta)
 
 
 # --- States -----------------------------------------------------------------
@@ -223,13 +237,13 @@ func _physics_process(delta: float) -> void:
 func _move(delta: float) -> void:
 	var wish := _wish_direction()
 	is_sprinting = is_sprinting and Input.is_action_pressed(&"dash") and wish.length() > 0.5
-	_steer(wish, tuning.sprint_speed if is_sprinting else tuning.run_speed, delta)
+	_steer(wish, tuning.sprint_speed if is_sprinting else (WALK_SPEED if is_walking else tuning.run_speed), delta)
 	if is_sprinting and is_on_floor() and GameState.perk(&"tide_trail") > 0.0:
 		_leave_trail(delta)
 	if wish != Vector3.ZERO:
 		_face(wish)
 
-	if _try_escape():
+	if _try_escape() or _try_climb(wish):
 		return
 	if _wants(&"jump") and _coyote > 0.0:
 		_consume(&"jump")
@@ -253,6 +267,68 @@ func _move(delta: float) -> void:
 		elif _guard_held() and stamina > 0.0:
 			_can_parry = _parry_wait <= 0.0
 			_set_state(State.GUARD)
+
+
+## Jump at a ledge and hold towards it to pull yourself up.
+func _try_climb(wish: Vector3) -> bool:
+	if is_on_floor() or wish.length() < 0.3 or velocity.y > 5.5 or not GameState.has_flag(&"root_grip"):
+		return false
+	var ahead := wish.normalized()
+	var space := get_world_3d().direct_space_state
+	var wall := {}
+	for height: float in [0.9, 0.3, 1.4]:
+		var from := global_position + Vector3.UP * height
+		wall = space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + ahead * 0.8, 1))
+		if wall:
+			break
+	if wall.is_empty() or wall.normal.y > 0.5:
+		return false
+	var over: Vector3 = wall.position + ahead * 0.4
+	var top := space.intersect_ray(PhysicsRayQueryParameters3D.create(
+			Vector3(over.x, global_position.y + GRAB_HEIGHT, over.z), Vector3(over.x, global_position.y + 0.5, over.z), 1))
+	if top.is_empty() or top.normal.y < 0.75:
+		return false
+	var body := CapsuleShape3D.new()
+	body.radius = 0.3
+	body.height = 1.4
+	var room := PhysicsShapeQueryParameters3D.new()
+	room.shape = body
+	room.transform.origin = top.position + Vector3.UP * 0.85
+	room.collision_mask = 1
+	if not space.intersect_shape(room, 1).is_empty():
+		return false
+	_climb_from = global_position
+	_climb_to = top.position + Vector3.UP * 0.02
+	velocity = Vector3.ZERO
+	_face(ahead)
+	Sfx.play(&"step_wood", global_position, -6.0, 0.8)
+	_set_state(State.CLIMB)
+	return true
+
+
+## Up first, then over the edge.
+func _climb() -> void:
+	velocity = Vector3.ZERO
+	var t := clampf(state_time / CLIMB_TIME, 0.0, 1.0)
+	var up := smoothstep(0.0, 0.65, t)
+	var over := smoothstep(0.5, 1.0, t)
+	global_position = Vector3(lerpf(_climb_from.x, _climb_to.x, over), lerpf(_climb_from.y, _climb_to.y, up), lerpf(_climb_from.z, _climb_to.z, over))
+	if t >= 1.0:
+		_air_dash_ready = true
+		_set_state(State.MOVE)
+
+
+## Moving makes noise by pace. Standing still a moment helps those who wear the right relic.
+func _make_footsteps(delta: float) -> void:
+	var pace := Vector2(velocity.x, velocity.z).length()
+	_still_time = _still_time + delta if pace < 0.2 and state == State.MOVE else 0.0
+	if _still_time > 1.0:
+		breath = minf(breath + GameState.perk(&"still_breath") * delta, max_breath())
+	_noise_wait -= delta
+	if _noise_wait > 0.0 or not is_on_floor() or pace < 0.5 or state in [State.DEAD, State.TALK]:
+		return
+	_noise_wait = 0.3
+	Hearing.noise(self, global_position, Hearing.WALK if pace < 3.4 else (Hearing.SPRINT if pace > 7.0 else Hearing.RUN))
 
 
 func _dash() -> void:
@@ -288,6 +364,7 @@ func _attack(delta: float) -> void:
 	elif not _attack_started:
 		_attack_started = true
 		SlashEffect.spawn(model, attack)
+		Hearing.noise(self, global_position, Hearing.SWING)
 		Sfx.play(&"swing", global_position, -4.0, 0.8 if attack.heavy else 1.1)
 	if state_time >= attack.startup and state_time < strike_end:
 		_strike(attack)
@@ -331,6 +408,7 @@ func _skill(delta: float) -> void:
 		_cooldowns[_cooldown_key(active_skill)] = active_skill.cooldown
 		if _aim.target and not is_instance_valid(_aim.target):
 			_aim.target = null
+		Hearing.noise(self, _aim.point, Hearing.SPELL)
 		active_skill.effect.apply(self, active_skill, _aim)
 		if state != State.SKILL:
 			return
@@ -457,6 +535,7 @@ func _strike(attack: AttackData) -> void:
 	var struck := HitQuery.strike(self, centre, attack.radius, Hurtbox.Team.ENEMY, hit, _attack_hits)
 	if struck.is_empty():
 		return
+	Hearing.noise(self, global_position, Hearing.BLOW)
 	if attack == tuning.combo.back() and GameState.perk(&"finisher_field") > 0.0:
 		_lay_field(global_position + _forward() * attack.reach, 2.0, 4.0)
 	breath = minf(breath + (tuning.breath_per_hit + GameState.perk(&"breath_hit")) * struck.size(), max_breath())
@@ -672,6 +751,10 @@ func _read_input() -> void:
 			_buffered[action] = tuning.jump_buffer if action == &"jump" else tuning.attack_buffer
 	if Input.is_action_just_pressed(&"guard"):
 		_guard_latched = not _guard_latched
+	if Input.is_action_just_pressed(&"walk"):
+		is_walking = not is_walking
+	if Input.is_action_just_pressed(&"dash"):
+		is_walking = false
 	if Input.is_action_just_pressed(&"swap_tone"):
 		swap_tone()
 	nearby = Interactable.best_for(self, INTERACT_RANGE) if state == State.MOVE else null

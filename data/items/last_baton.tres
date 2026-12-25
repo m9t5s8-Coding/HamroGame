@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://systems/inventory/item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"last_baton"
+display_name = "The Last Baton"
+description = "Sylvane's. Chords hit 35% harder."
+kind = 2
+perks = Dictionary[StringName, float]({&"chord_power": 0.35})
+strength = 1.24
+price = 0
+tint = Color(0.914, 0.886, 0.824, 1)

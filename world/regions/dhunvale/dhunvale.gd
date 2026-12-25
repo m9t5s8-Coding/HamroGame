@@ -1,11 +1,13 @@
 class_name Dhunvale
-extends Arena
+extends Region
 ## The first open region: Tolli, the canal, the gate, camps, stones and testimonies.
 
+const DOCK := Vector2(26, 112)
 const ENTRIES: Dictionary[StringName, Vector3] = {
 	&"village": Vector3(3.5, 0.0, 6.5),
 	&"hall": Vector3(0, 0, -16.5),
 	&"gate": Vector3(-20, PI, -129),
+	&"dock": Vector3(26, 0.4, 106),
 }
 ## id, x, z, enemies
 const CAMPS: Array[Array] = [
@@ -17,29 +19,28 @@ const STONES: Array[Array] = [
 	["reeds", -50, 88, [2, 1, 0]], ["ridge", 66, -72, [1, 0, 2, 2]],
 ]
 
-@export var sky: WorldSky
-
-var gate: Stillgate
-var camps: Array[EnemyCamp] = []
-var villagers: Dictionary[String, Villager] = {}
-
 var _terrain: ValleyTerrain
 var _kite: Node3D
 var _kite_use: Interactable
-var trade: TradeScreen
+var _barge: RiverBarge
+var _barge_use: Interactable
 var ride: CanalRide
 
 var _reached: Dictionary[String, bool] = {}
 
 
 func _ready() -> void:
+	id = &"dhunvale"
+	GameState.region = id
+	entries = ENTRIES
+	town = Tolli.town()
 	arena_radius = 160.0
 	_terrain = ValleyTerrain.new()
 	add_child(_terrain)
 	add_child(Tolli.new())
 	super()
 	_place_player()
-	_build_people()
+	_build_people("res://data/npcs.json")
 	_build_places()
 	GameState.changed.connect(_refresh)
 	Quests.updated.connect(_refresh)
@@ -48,9 +49,7 @@ func _ready() -> void:
 	if Quests.active.is_empty() and not Quests.is_done("kite"):
 		Quests.start("kite")
 	hud.show_title("Dhunvale", "The valley that hums")
-	trade = TradeScreen.new()
-	trade.player = player
-	get_node(^"UI").add_child(trade)
+	_open_trade()
 	hud.lesson = Tutorial.new()
 	hud.lesson.arena = self
 	add_child(hud.lesson)
@@ -58,10 +57,17 @@ func _ready() -> void:
 	_refresh()
 	if GameState.entry == &"canal":
 		_ride_home()
+	# Saves from before Mossgrave existed pick up the thread here.
+	if Quests.is_done("water"):
+		Quests.start("listening")
 
 
-func ground_at(point: Vector3) -> Vector3:
-	return ValleyShape.ground(point.x, point.z)
+func ground(x: float, z: float) -> Vector3:
+	return ValleyShape.ground(x, z)
+
+
+func way_out() -> Vector3:
+	return ground(DOCK.x, DOCK.y)
 
 
 func _physics_process(_delta: float) -> void:
@@ -91,26 +97,6 @@ func _ride_home() -> void:
 	SaveGame.save()
 
 
-func _flat_distance(to: Vector2) -> float:
-	return Vector2(player.global_position.x, player.global_position.z).distance_to(to)
-
-
-func _place_player() -> void:
-	var entry := ENTRIES.get(GameState.entry, ENTRIES[&"village"]) as Vector3
-	player.place_at(ValleyShape.ground(entry.x, entry.z) + Vector3.UP * 0.1, entry.y)
-	camera_rig.yaw = entry.y
-	camera_rig.global_position = player.global_position
-
-
-func _build_people() -> void:
-	var people: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/npcs.json"))
-	for id: String in people:
-		var villager := Villager.new()
-		villager.setup(id, people[id])
-		add_child(villager)
-		villagers[id] = villager
-
-
 func _build_places() -> void:
 	gate = Stillgate.new()
 	gate.destination = "res://dungeons/d01_cistern/first_bell_dungeon.tscn"
@@ -119,19 +105,9 @@ func _build_places() -> void:
 	add_child(gate)
 	gate.entered.connect(func() -> void: EventBus.dialogue_requested.emit(FirstBellGoals.panel()))
 	for data in CAMPS:
-		var camp := EnemyCamp.new()
-		camp.id = data[0]
-		camp.roster = data[3]
-		camp.arena = self
-		camp.position = ValleyShape.ground(data[1], data[2])
-		add_child(camp)
-		camps.append(camp)
+		_add_camp(data)
 	for data in STONES:
-		var stone := HummingStone.new()
-		stone.id = data[0]
-		stone.tune = data[3]
-		stone.position = ValleyShape.ground(data[1], data[2])
-		add_child(stone)
+		_add_stone(data)
 
 	# The stuck kite.
 	_kite = Tolli.build_kite(self, Color("e4572e"))
@@ -145,15 +121,9 @@ func _build_places() -> void:
 		Sfx.play(&"wind", player.global_position)
 		EventBus.happened.emit("kite_taken"))
 
-	for data: Array in [["west", -122, -22, 0.9, [&"twin_chime"], 60, 3], ["east", 122, 44, -2.2, [], 90, 6]]:
-		var chest := Chest.new()
-		chest.id = data[0]
-		chest.items.assign(data[4])
-		chest.chimes = data[5]
-		chest.dust = data[6]
-		chest.position = ValleyShape.ground(data[1], data[2])
-		chest.rotation.y = data[3]
-		add_child(chest)
+	_add_chest("west", ground(-122, -22), 0.9, [&"twin_chime"], 60, 3)
+	_add_chest("east", ground(122, 44), -2.2, [], 90, 6)
+	_build_dock()
 	_counter("Trade at Tam's stall", Vector3(10.2, ValleyShape.VILLAGE_HEIGHT, -8.0), TradeScreen.Mode.SHOP)
 	var bench_at := Vector3(6.4, ValleyShape.VILLAGE_HEIGHT, -17.2)
 	Props.box(self, Vector3(2.2, 0.9, 0.9), Props.TIMBER, bench_at)
@@ -184,20 +154,15 @@ func _build_places() -> void:
 	_spot("Sit on the bench", bench, "res://data/dialogue/bench.json")
 
 
-func _counter(prompt: String, at: Vector3, mode: TradeScreen.Mode) -> void:
-	var spot := Interactable.new()
-	spot.prompt = prompt
-	spot.position = at
-	spot.interacted.connect(func(_who: Player) -> void: trade.open_as(mode))
-	add_child(spot)
-
-
-func _spot(prompt: String, at: Vector3, dialogue: String) -> void:
-	var spot := Interactable.new()
-	spot.prompt = prompt
-	spot.position = at
-	spot.interacted.connect(func(_who: Player) -> void: EventBus.dialogue_requested.emit(dialogue))
-	add_child(spot)
+## The river barge floats again once the canal runs.
+func _build_dock() -> void:
+	var at := ground(DOCK.x, DOCK.y)
+	Props.box(self, Vector3(3.0, 0.3, 9.0), Props.TIMBER, Vector3(at.x, 1.35, at.z + 6.0))
+	_barge = RiverBarge.new()
+	_barge.position = Vector3(at.x, 1.0, at.z + 13.5)
+	add_child(_barge)
+	_barge_use = _use("Take the barge to Mossgrave", Vector3(at.x, 1.6, at.z + 9.0), func() -> void:
+		travel(SCENES[&"mossgrave"], &"dock"))
 
 
 ## The world reads its own flags, so nothing else needs to tell it what changed.
@@ -209,16 +174,8 @@ func _refresh() -> void:
 	# The tune only finds its ending once the water is back.
 	Music.set_layer(2, GameState.has_flag(&"ondru_released"))
 	_kite_use.enabled = stuck
-
-
-## Where the current quest step points, or null.
-func quest_target() -> Variant:
-	var at: Variant = Quests.target()
-	if at is String and villagers.has(at.trim_prefix("npc:")):
-		return villagers[at.trim_prefix("npc:")].global_position
-	if at is Array:
-		return ValleyShape.ground(at[0], at[1])
-	return null
+	_barge.visible = GameState.has_flag(&"ondru_released")
+	_barge_use.enabled = _barge.visible
 
 
 func _enter_gate() -> void:
@@ -234,43 +191,11 @@ func _on_dialogue_action(action: String) -> void:
 	if action == "gate:enter":
 		_enter_gate()
 		return
-	if action.begins_with("trade:"):
-		trade.open_as(TradeScreen.Mode.SHOP if action == "trade:shop" else TradeScreen.Mode.BENCH)
-		return
-	if action.begins_with("rest:"):
-		_rest(float(action.trim_prefix("rest:")))
-	elif action == "refill":
-		player.refill()
-	elif action == "closing":
+	if action == "closing":
 		hud.show_title("Water in Tolli", "The first bell is quiet. Others are not.")
-
-
-func _rest(until: float) -> void:
-	player.set_talking(true)
-	await hud.fade_out()
-	if not is_inside_tree():
-		return
-	GameState.hour = until
-	GameState.entry = &"village"
-	sky.set_raining(false)
-	player.refill()
-	SaveGame.save()
-	hud.fade_in()
-	player.set_talking(false)
-
-
-func _after_defeat() -> void:
-	for camp in camps:
-		camp.sleep()
-	GameState.entry = &"gate" if _flat_distance(ValleyShape.GATE) < 60.0 else &"village"
-	_place_player()
-	player.revive()
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"debug_time"):
-		GameState.hour = fposmod(GameState.hour + 3.0, 24.0)
-	elif event.is_action_pressed(&"debug_rain"):
-		sky.set_raining(not WorldSky.raining_here)
 	else:
-		super(event)
+		super(action)
+
+
+func _choose_return() -> void:
+	GameState.entry = &"gate" if _flat_distance(ValleyShape.GATE) < 60.0 else &"village"

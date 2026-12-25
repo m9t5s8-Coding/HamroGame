@@ -17,6 +17,12 @@ func _ready() -> void:
 		await _menus()
 	elif args.size() > 1 and args[1] == "dungeon":
 		await _dungeon()
+	elif args.size() > 1 and args[1] == "moss":
+		await _moss()
+	elif args.size() > 1 and args[1] == "choir":
+		await _choir()
+	elif args.size() > 1 and args[1] == "sylvane":
+		await _sylvane()
 	elif args.size() > 1 and args[1] == "valley":
 		await _valley()
 	else:
@@ -174,6 +180,74 @@ func _dungeon() -> void:
 		await _wait(1.0 if shot[0] < "57" else 1.8)
 		await _shot(shot[0])
 		print(shot[0], "  ", Engine.get_frames_per_second(), " fps")
+
+
+func _look(arena: Arena, at: Vector3, yaw: float, pitch: float) -> void:
+	arena.player.place_at(at, yaw)
+	arena.camera_rig.yaw = yaw
+	arena.camera_rig.pitch = pitch
+	arena.camera_rig.global_position = at
+
+
+func _moss() -> void:
+	var forest := _open("res://world/regions/mossgrave/mossgrave.tscn") as Mossgrave
+	forest.hud._show_help = false
+	forest.sky.run_clock = false
+	forest.player.god_mode = true
+	await _wait(2.0)
+	for shot: Array in [["80_dock", 1.0, 106.0, 0.0, -0.1, 9.5], ["81_village", 5.0, 74.0, 0.3, -0.15, 10.0], ["82_square", -6.0, 56.0, -2.3, -0.2, 13.5], ["83_path", -8.0, 32.0, -0.5, 0.05, 11.0],
+			["84_tree", 0.0, -9.0, 0.0, 0.15, 14.0], ["85_ramp", -58.0, -58.0, -PI * 0.5, -0.1, 14.0], ["86_ruin", -90.0, 6.0, 0.35, -0.25, 16.0], ["87_roots", 26.0, 45.0, -0.9, 0.0, 10.0],
+			["88_hollow", 60.0, 66.0, PI, -0.1, 12.0], ["89_camp", 72.0, 24.0, 0.0, -0.2, 12.0], ["90_grove", 84.0, -47.0, 0.0, -0.15, 17.5], ["91_night", 4.0, 72.0, 0.3, -0.15, 22.0]]:
+		GameState.hour = shot[5]
+		_look(forest, forest.ground(shot[1], shot[2]) + Vector3.UP * 0.1, shot[3], shot[4])
+		await _wait(1.0)
+		await _shot(shot[0])
+		print(shot[0], "  ", Engine.get_frames_per_second(), " fps")
+
+
+func _choir() -> void:
+	var choir := _open("res://dungeons/d02_choir/choir_dungeon.tscn") as ChoirDungeon
+	choir.hud._show_help = false
+	choir.player.god_mode = true
+	await _wait(1.0)
+	for shot: Array in [["A0_nave", 0.0, 0.05, 4.0, 0.0, -0.15], ["A1_hub", -2.0, 0.05, -16.0, 0.0, -0.1], ["A2_sleepers", -30.0, -2.95, -30.0, PI * 0.5, -0.3], ["A3_low_voice", -56.0, -2.95, -30.0, PI * 0.5, -0.1],
+			["A4_flowers", 20.0, 0.05, -25.0, -PI * 0.5, -0.25], ["A5_cantor", 53.0, 0.05, -25.0, -PI * 0.5, -0.15], ["A6_climb", 0.0, 0.05, -40.0, -PI * 0.5, 0.1], ["A7_owl", 34.0, 7.05, -44.0, -0.9, 0.05]]:
+		_look(choir, Vector3(shot[1], shot[2], shot[3]), shot[4], shot[5])
+		await _wait(1.6)
+		await _shot(shot[0])
+		print(shot[0], "  ", Engine.get_frames_per_second(), " fps")
+
+
+func _sylvane() -> void:
+	var room := _open("res://dungeons/d02_choir/sylvane_chamber.tscn") as SylvaneChamber
+	var boss := room.sylvane
+	room.hud._show_help = false
+	room.player.god_mode = true
+	await _wait(1.0)
+	await _shot("B0_room")
+	_look(room, Vector3(1.5, 0.05, 5.0), 0.1, -0.1)
+	room.begin()
+	await _until(func() -> bool: return boss.state == Sylvane.State.REST_BEAT)
+	for voice in 3:
+		boss.begin_cue([voice] as Array[int])
+		await _wait(0.6)
+		if voice == 0:
+			await _shot("B1_cue")
+		await _until(func() -> bool: return boss.state == Sylvane.State.CONDUCT)
+		await _wait([1.0, 1.0, 0.7][voice])
+		await _shot("B%d_attack" % (voice + 2))
+		await _wait(1.5)
+	boss._begin_fermata()
+	await _wait(1.0)
+	await _shot("B5_fermata")
+	boss.health.damage(boss.health.maximum * 0.8)
+	boss.hurtbox.receive(room.player.make_hit(0.1, 0.0))
+	boss.hurtbox.receive(room.player.make_hit(0.1, 0.0))
+	await _wait(1.5)
+	await _shot("B6_alone")
+	boss.hurtbox.receive(room.player.make_hit(999.0, 0.0))
+	await _wait(3.2)
+	await _shot("B7_released")
 
 
 func _valley() -> void:

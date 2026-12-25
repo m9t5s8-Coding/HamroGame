@@ -25,30 +25,38 @@ func _ready() -> void:
 	print("[%s]" % group)
 	if group == "rules":
 		_test_rules()
-	elif not await _open_arena({"boss": CHAMBER, "valley": VALLEY, "story": VALLEY, "walk": VALLEY, "dungeon": DUNGEON, "elites": DUNGEON, "ondru": CHAMBER, "village": VALLEY, "answer": CHAMBER}.get(group, ARENA)):
+	elif not await _open_arena(_scene_for(group)):
 		check("arena loads", false)
 	else:
-		match group:
-			"movement": await _test_movement()
-			"combat": await _test_combat()
-			"magic": await _test_magic()
-			"enemies": await _test_enemies()
-			"boss": await _test_boss()
-			"world": await _test_world()
-			"camera": await _test_camera()
-			"valley": await _test_valley()
-			"walk": await _test_walk()
-			"story": await _test_story()
-			"dungeon": await _test_dungeon()
-			"elites": await _test_elites()
-			"ondru": await _test_ondru_phases()
-			"gear": await _test_gear()
-			"menus": await _test_menus()
-			"village": await _test_village()
-			"answer": await _test_answer()
-			_: check("known group", false, group)
+		await _run_group(group)
 	print("\n%d passed, %d failed" % [_passed, _failed])
 	get_tree().quit(1 if _failed else 0)
+
+
+func _scene_for(group: String) -> String:
+	return {"boss": CHAMBER, "valley": VALLEY, "story": VALLEY, "walk": VALLEY, "dungeon": DUNGEON, "elites": DUNGEON, "ondru": CHAMBER, "village": VALLEY, "answer": CHAMBER}.get(group, ARENA)
+
+
+func _run_group(group: String) -> void:
+	match group:
+		"movement": await _test_movement()
+		"combat": await _test_combat()
+		"magic": await _test_magic()
+		"enemies": await _test_enemies()
+		"boss": await _test_boss()
+		"world": await _test_world()
+		"camera": await _test_camera()
+		"valley": await _test_valley()
+		"walk": await _test_walk()
+		"story": await _test_story()
+		"dungeon": await _test_dungeon()
+		"elites": await _test_elites()
+		"ondru": await _test_ondru_phases()
+		"gear": await _test_gear()
+		"menus": await _test_menus()
+		"village": await _test_village()
+		"answer": await _test_answer()
+		_: check("known group", false, group)
 
 
 func check(label: String, ok: bool, detail: Variant = "") -> void:
@@ -1195,7 +1203,7 @@ func _test_ondru_phases() -> void:
 
 
 func _run_path(valley: Arena, path: Array) -> bool:
-	_player.place_at(ValleyShape.ground(path[0].x, path[0].y) + Vector3.UP * 0.3)
+	_player.place_at(valley.ground_at(Vector3(path[0].x, 0, path[0].y)) + Vector3.UP * 0.3)
 	Input.action_press(&"move_forward")
 	for i in range(1, path.size()):
 		var reached := false
@@ -1213,7 +1221,7 @@ func _run_path(valley: Arena, path: Array) -> bool:
 	return true
 
 
-func _say(valley: Dhunvale, id: String, picks: Array) -> void:
+func _say(valley: Region, id: String, picks: Array) -> void:
 	var box := valley.get_node(^"UI/Dialogue") as DialogueBox
 	valley.villagers[id]._talk()
 	for pick: int in picks:
@@ -1291,7 +1299,7 @@ func _test_story() -> void:
 	DirAccess.remove_absolute(path + ".bak")
 
 	_say(valley, "mira", [0, 0, 0, 0])
-	check("the story reaches its end", Quests.is_done("water") and Quests.active.is_empty(), Quests.active)
+	check("the story reaches its end and points to the barge", Quests.is_done("water") and Quests.active.keys() == ["listening"] and (valley.quest_target() as Vector3).distance_to(valley.way_out()) < 0.1, Quests.active)
 	await _frames(2)
 	for id: String in valley.villagers:
 		_say(valley, id, [1] if id == "jorun" else [0])

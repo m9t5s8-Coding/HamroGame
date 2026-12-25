@@ -1,0 +1,30 @@
+{
+	"speaker": "The fire in Kaathu",
+	"start": [
+		{
+			"go": "a"
+		}
+	],
+	"nodes": {
+		"a": {
+			"text": "The only fire in Kaathu. It is allowed to crackle.",
+			"choices": [
+				{
+					"text": "Rest until morning.",
+					"do": "rest:7"
+				},
+				{
+					"text": "Rest until evening.",
+					"do": "rest:19"
+				},
+				{
+					"text": "Refill flasks.",
+					"do": "refill"
+				},
+				{
+					"text": "Get up."
+				}
+			]
+		}
+	}
+}

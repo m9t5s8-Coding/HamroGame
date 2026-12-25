@@ -18,39 +18,32 @@ const PLACES: Dictionary[String, Vector2] = {
 	"wander": Vector2(4, 8),
 }
 
+static var _town: Town
+
 var _wheel: Node3D
 var _lamps: Array[OmniLight3D] = []
 var _flying: Array[Node3D] = []
 var _fire: OmniLight3D
 
 
+static func town() -> Town:
+	if _town == null:
+		_town = Town.new()
+		_town.places = PLACES
+		_town.ring = RING
+		_town.ring_radius = RING_RADIUS
+		_town.ground = func(at: Vector2) -> Vector3:
+			var spot := ValleyShape.ground(at.x, at.y)
+			return Vector3(at.x, maxf(spot.y, floor_height(at)), at.y)
+	return _town
+
+
 static func place(id: String) -> Vector2:
 	return PLACES[id]
 
 
-static func ring_point(i: int) -> Vector2:
-	return Vector2.from_angle(TAU * i / RING) * RING_RADIUS
-
-
-## Everyone walks round the square on a ring, which keeps them clear of the buildings.
 static func route(from: Vector2, to: Vector2) -> Array[Vector2]:
-	var points: Array[Vector2] = []
-	var first := _nearest(from)
-	var last := _nearest(to)
-	var steps := posmod(last - first, RING)
-	var direction := 1
-	if steps > RING / 2:
-		steps = RING - steps
-		direction = -1
-	if from.distance_to(to) > 5.0:
-		for i in steps + 1:
-			points.append(ring_point(first + i * direction))
-	points.append(to)
-	return points
-
-
-static func _nearest(point: Vector2) -> int:
-	return posmod(roundi(point.angle() / TAU * RING), RING)
+	return town().route(from, to)
 
 
 static func floor_height(at: Vector2) -> float:

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://systems/inventory/item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"whisper_reed"
+display_name = "Whispering Reed"
+description = "You make 40% less noise. Attacks are 10% faster."
+kind = 2
+perks = Dictionary[StringName, float]({&"quiet": 0.4, &"attack_speed": 0.1})
+strength = 1.12
+price = 0
+tint = Color(0.561, 0.753, 0.416, 1)

@@ -19,7 +19,7 @@ func set_open(open: bool) -> void:
 
 
 func _fill() -> void:
-	_title.text = "%s      %d chimes      %d Bronze Dust" % ["Tam's stall" if mode == Mode.SHOP else "The re-tuning bench", GameState.chimes, GameState.dust]
+	_title.text = "%s      %d chimes      %d Bronze Dust" % [_seller() + "'s stall" if mode == Mode.SHOP else "The re-tuning bench", GameState.chimes, GameState.dust]
 	if mode == Mode.SHOP:
 		_fill_shop()
 	else:
@@ -28,12 +28,12 @@ func _fill() -> void:
 
 func _fill_shop() -> void:
 	_label(_body, "For sale", UiTheme.GOLD)
-	for id in Recipes.STOCK:
+	for id in Recipes.stock():
 		var item := ItemDatabase.get_item(id)
 		var owned := GameState.items.has(id)
 		_offer("%s      %s" % [item.display_name, "yours" if owned else "%d chimes" % item.price], item.description,
 				Recipes.buy.bind(id), owned or GameState.chimes < item.price)
-	_label(_body, "Tam buys", UiTheme.GOLD)
+	_label(_body, _seller() + " buys", UiTheme.GOLD)
 	var any := false
 	for id: StringName in GameState.items.keys():
 		var item := ItemDatabase.get_item(id)
@@ -41,7 +41,11 @@ func _fill_shop() -> void:
 			any = true
 			_offer("Sell one %s  (you have %d)      %d chimes" % [item.display_name, GameState.items[id], item.price], "", Recipes.sell.bind(id), false)
 	if not any:
-		_label(_body, "Clay, reeds, copper. Bring some back.")
+		_label(_body, "Nothing to sell. Bring something back.")
+
+
+static func _seller() -> String:
+	return "Nettle" if GameState.region == &"mossgrave" else "Tam"
 
 
 func _fill_bench() -> void:

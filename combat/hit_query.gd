@@ -26,7 +26,9 @@ static func strike(from: Node3D, centre: Vector3, radius: float, team: Hurtbox.T
 			continue
 		var origin := from.global_position + Vector3.UP * 0.8
 		var ray := PhysicsRayQueryParameters3D.create(origin, box.global_position, 1)
-		if check_walls and not space.intersect_ray(ray).is_empty():
+		var wall := space.intersect_ray(ray)
+		# Something solid that can be struck does not shield itself.
+		if check_walls and wall and (wall.collider as Node).get_parent() != box.get_parent():
 			continue
 		already_hit[box] = true
 		if box.receive(hit):

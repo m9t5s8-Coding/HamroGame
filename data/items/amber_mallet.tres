@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://systems/inventory/item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"amber_mallet"
+display_name = "Amber Mallet"
+description = "Slow and very sure. Heavy attacks hit 20% harder, hits break more Composure."
+kind = 2
+perks = Dictionary[StringName, float]({&"heavy_power": 0.2, &"hit_composure": 0.3, &"attack_speed": -0.1})
+strength = 1.22
+price = 320
+tint = Color(0.851, 0.604, 0.235, 1)

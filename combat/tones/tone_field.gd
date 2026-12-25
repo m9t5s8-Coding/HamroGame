@@ -1,12 +1,13 @@
 class_name ToneField
 extends Node3D
-## A Tone left in the world. Tide soaks and slows, Volt waits for water,
+## A Tone left in the world. Ember sets things alight. Tide soaks and slows, Volt waits for water,
 ## Gale pushes enemies out, stops projectiles and lifts jumps.
 
 const SHADERS: Dictionary[Tone.Type, Shader] = {
 	Tone.Type.TIDE: preload("res://shaders/tide_field.gdshader"),
 	Tone.Type.VOLT: preload("res://shaders/volt_field.gdshader"),
 	Tone.Type.GALE: preload("res://shaders/gale_field.gdshader"),
+	Tone.Type.EMBER: preload("res://shaders/ember_field.gdshader"),
 }
 const MAX_FIELDS := 6
 const WET_LINGER := 3.0
@@ -19,6 +20,8 @@ var radius := 3.5
 var duration := 8.0
 ## Trails fade by themselves and never push out a field the player cast.
 var is_trail := false
+## Whoever laid it, so fires know whose they are.
+var caster: Player
 
 var _age := 0.0
 var _disc: MeshInstance3D
@@ -93,11 +96,16 @@ func _physics_process(delta: float) -> void:
 		return
 	if tone == Tone.Type.VOLT:
 		return
+	if tone == Tone.Type.EMBER:
+		get_tree().call_group(&"brush", &"touch_fire", global_position, radius)
 	for enemy: Enemy in get_tree().get_nodes_in_group(&"enemies"):
 		if not contains(enemy.global_position):
 			continue
 		if tone == Tone.Type.TIDE:
 			enemy.soak(WET_LINGER)
+		elif tone == Tone.Type.EMBER:
+			if caster and not enemy.is_burning():
+				enemy.ignite(Tone.burn_from(caster.make_hit(1.0, 0.0, true)), 2.0)
 		elif not enemy.is_heavy:
 			var away := enemy.global_position - global_position
 			away.y = 0.0

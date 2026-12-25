@@ -11,6 +11,7 @@ var lines: Array = []
 ## "shop" adds a choice that opens the stall.
 var trade := ""
 var pace := WALK
+var town := Tolli.town()
 
 var _place := ""
 var _route: Array[Vector2] = []
@@ -51,7 +52,7 @@ func _process(delta: float) -> void:
 	if wanted != _place:
 		_place = wanted
 		if _near_player(FAR_AWAY):
-			_set_out(Tolli.place(_place))
+			_set_out(town.place(_place))
 		else:
 			_arrive_at_once()
 	var busy := _near_player(3.5) and _player.state == Player.State.TALK
@@ -87,19 +88,19 @@ func _wanted_place() -> String:
 
 func _arrive_at_once() -> void:
 	_route.clear()
-	_stand(Tolli.place(_place))
+	_stand(town.place(_place))
 	_face_centre()
 
 
 func _set_out(to: Vector2) -> void:
-	_route = Tolli.route(Vector2(position.x, position.z), to)
+	_route = town.route(Vector2(position.x, position.z), to)
 
 
 func _wander(delta: float) -> void:
 	_wander_wait -= delta
 	if _wander_wait <= 0.0:
 		_wander_wait = randf_range(2.0, 6.0)
-		_set_out(Tolli.ring_point(randi() % Tolli.RING))
+		_set_out(town.ring_point(randi() % town.ring))
 
 
 ## Makes room when the player pushes past, then goes back.
@@ -114,7 +115,7 @@ func _step_aside(delta: float) -> void:
 	elif _moved_aside and not _near_player(2.5):
 		_moved_aside = false
 		if _route.is_empty() and not _place.begins_with("wander"):
-			_route = [Tolli.place(_place)]
+			_route = [town.place(_place)]
 
 
 func _walk(delta: float) -> void:
@@ -131,12 +132,11 @@ func _walk(delta: float) -> void:
 
 
 func _stand(at: Vector2) -> void:
-	position = ValleyShape.ground(at.x, at.y)
-	position.y = maxf(position.y, Tolli.floor_height(at))
+	position = town.ground.call(at)
 
 
 func _face_centre() -> void:
-	_home_yaw = atan2(position.x, position.z)
+	_home_yaw = atan2(position.x - town.centre.x, position.z - town.centre.y)
 
 
 ## The first matching group of lines wins, and its lines take turns.

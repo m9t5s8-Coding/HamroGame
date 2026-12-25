@@ -1,0 +1,19 @@
+{
+	"speaker": "An old painting",
+	"start": [
+		{
+			"go": "a"
+		}
+	],
+	"nodes": {
+		"a": {
+			"text": "Hills, and a sky in bands. Gold, then nothing, then blue. A sunrise with its middle missing.",
+			"do": "event:painting:road",
+			"choices": [
+				{
+					"text": "Remember it."
+				}
+			]
+		}
+	}
+}

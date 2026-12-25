@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://systems/inventory/item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"bark_coat"
+display_name = "Bark Coat"
+description = "Stiff, but nothing gets through it. Guarding costs 30% less."
+kind = 3
+perks = Dictionary[StringName, float]({&"guard_saving": 0.3})
+strength = 1.28
+price = 0
+tint = Color(0.541, 0.416, 0.314, 1)

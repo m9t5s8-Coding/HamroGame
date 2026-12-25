@@ -26,6 +26,21 @@ const ITEMS: Array[ItemData] = [
 	preload("res://data/items/wet_boots.tres"),
 	preload("res://data/items/unfinished_bar.tres"),
 	preload("res://data/items/borrowed_ember.tres"),
+	preload("res://data/items/resin.tres"),
+	preload("res://data/items/dye_moss.tres"),
+	preload("res://data/items/spindle_silk.tres"),
+	preload("res://data/items/amberwood.tres"),
+	preload("res://data/items/wolf_ear.tres"),
+	preload("res://data/items/dye_ribbon.tres"),
+	preload("res://data/items/moolu_bell.tres"),
+	preload("res://data/items/amber_mallet.tres"),
+	preload("res://data/items/whisper_reed.tres"),
+	preload("res://data/items/last_baton.tres"),
+	preload("res://data/items/moth_sleeves.tres"),
+	preload("res://data/items/bark_coat.tres"),
+	preload("res://data/items/ember_shawl.tres"),
+	preload("res://data/items/tuning_fork.tres"),
+	preload("res://data/items/held_breath.tres"),
 ]
 
 static var _by_id: Dictionary[StringName, ItemData] = {}

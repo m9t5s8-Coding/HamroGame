@@ -196,7 +196,7 @@ func _build_model() -> void:
 	var glow := StandardMaterial3D.new()
 	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	glow.albedo_color = Color(1.0, 0.18, 0.494, 0.45)
+	glow.albedo_color = Color(Settings.warning_colour(), 0.45)
 	_line.material_override = glow
 	_line.top_level = true
 	_line.visible = false

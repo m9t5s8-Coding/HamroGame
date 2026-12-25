@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://systems/inventory/item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"dye_ribbon"
+display_name = "Ribbon of No Name"
+description = "The colour Sorrel lost. +8 Attunement."
+kind = 1
+bonuses = Dictionary[StringName, int]({&"attunement": 8})
+strength = 1
+price = 0

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://actors/enemies/enemy_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Barkguard"
+health = 120.0
+composure = 70.0
+opening_time = 3.5
+notice_range = 16.0
+level_range = Vector2i(8, 16)
+xp_share = 0.05
+material_id = &"resin"
+material_chance = 0.6

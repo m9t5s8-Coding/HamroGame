@@ -1,0 +1,19 @@
+{
+	"speaker": "An old painting",
+	"start": [
+		{
+			"go": "a"
+		}
+	],
+	"nodes": {
+		"a": {
+			"text": "A table set for a feast. Bread, blue cups, and a bowl of something. The berries in the bowl have been left bare, as if the painter ran out.",
+			"do": "event:painting:ruin",
+			"choices": [
+				{
+					"text": "Remember it."
+				}
+			]
+		}
+	}
+}

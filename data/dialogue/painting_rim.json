@@ -1,0 +1,19 @@
+{
+	"speaker": "An old painting",
+	"start": [
+		{
+			"go": "a"
+		}
+	],
+	"nodes": {
+		"a": {
+			"text": "Three people with their heads thrown back, singing. Every part of them is painted but the insides of their mouths.",
+			"do": "event:painting:rim",
+			"choices": [
+				{
+					"text": "Remember it."
+				}
+			]
+		}
+	}
+}

@@ -1,0 +1,30 @@
+{
+	"speaker": "An old tree",
+	"start": [
+		{
+			"if": "sylvane_released",
+			"go": "b"
+		},
+		{
+			"go": "a"
+		}
+	],
+	"nodes": {
+		"a": {
+			"text": "There is a rope round it, and a peg, and a second peg, and a third. Each is a little further from the tree than the last. The tree has the advantage of patience.",
+			"choices": [
+				{
+					"text": "Leave them to it."
+				}
+			]
+		},
+		"b": {
+			"text": "The pegs have been pulled up. Someone has hung the rope as a swing.",
+			"choices": [
+				{
+					"text": "Give it a push."
+				}
+			]
+		}
+	}
+}

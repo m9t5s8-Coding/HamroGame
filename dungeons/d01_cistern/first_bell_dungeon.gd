@@ -38,6 +38,8 @@ var _safe_wait := 0.0
 
 func _ready() -> void:
 	arena_radius = 200.0
+	DungeonKit.wall_colour = DungeonKit.WALL
+	DungeonKit.floor_colour = DungeonKit.FLOOR
 	_build_light()
 	_build_stair()
 	_build_hall()

@@ -5,6 +5,7 @@ Needs numpy and ffmpeg. Run from the project root: python3 tools/bake_music.py
 Every layer of a theme has the same length, so layers can fade in and out in step.
 """
 import subprocess
+import sys
 import numpy as np
 
 RATE = 32000
@@ -164,6 +165,99 @@ def ondru():
     lead.save("ondru_3", 0.3)
 
 
-valley()
-cistern()
-ondru()
+def voice(note, seconds, bright=0.0):
+    """A wordless singer: harmonics shaped by two formants."""
+    t, f = clock(seconds + 0.3), hz(note)
+    sway = f * t + 0.012 * f / 5.0 * np.sin(2 * np.pi * 5.0 * t) * np.minimum(t / 0.6, 1)
+    s = np.zeros(len(t))
+    for k in range(1, 14):
+        h = f * k
+        s += np.sin(2 * np.pi * sway * k) * (np.exp(-((h - 600 - bright) / 240) ** 2) + 0.55 * np.exp(-((h - 1020 - bright) / 260) ** 2) + 0.18 / k)
+    return s * 0.6 * np.minimum(t / 0.22, 1) * np.clip((seconds + 0.3 - t) / 0.3, 0, 1)
+
+
+def wood(note, seconds=0.35):
+    t, f = clock(seconds), hz(note)
+    return (np.sin(2 * np.pi * f * t) * np.exp(-t * 16) + 0.4 * np.sin(2 * np.pi * f * 3.9 * t) * np.exp(-t * 40)) * np.minimum(t / 0.002, 1)
+
+
+def mossgrave():
+    # Dorian on D, slow, with the top voice missing near the tree.
+    beats, bpm = 48, 72
+    roots = [38, 38, 43, 38, 41, 36, 43, 38, 38, 45, 43, 38]
+    low = Track(beats, bpm)
+    for bar, note in enumerate(roots):
+        low.add(bar * 4, pad(note, 5.2 * low.beat), 0.9)
+        low.add(bar * 4 + 2, pad(note + 7, 3.4 * low.beat), 0.4)
+        for at, step in ((0, 24), (1.5, 31), (2.5, 26), (3, 33)):
+            low.add(bar * 4 + at, wood(note + step), 0.5)
+    low.save("moss_strings", 0.35, 2.6)
+    top = Track(beats, bpm)
+    for at, note, long in [(2, 69, 2), (4, 72, 3), (8, 71, 2), (10, 69, 2), (12, 65, 4), (18, 69, 2), (20, 74, 3), (24, 72, 2), (26, 71, 2),
+                           (28, 67, 4), (34, 69, 2), (36, 72, 2), (38, 71, 2), (40, 69, 5)]:
+        top.add(at, voice(note, long * top.beat), 0.6)
+    top.save("moss_voices", 0.5, 3.4)
+    answer = Track(beats, bpm)
+    for at, note, long in [(0, 74, 2), (6, 77, 2), (14, 74, 1), (15, 76, 1), (16, 77, 2), (22, 79, 2), (30, 74, 2), (32, 77, 2), (44, 74, 4)]:
+        answer.add(at, voice(note, long * answer.beat, 120), 0.45)
+        answer.add(at, pluck(note, 1.8), 0.35)
+    answer.save("moss_answer", 0.45, 3.0)
+    fight = Track(beats, bpm)
+    for bar in range(12):
+        for at, deep in ((0, 50), (0.75, 66), (1.5, 50), (2, 66), (2.75, 50), (3.5, 74)):
+            fight.add(bar * 4 + at, drum(deep), 1.0 if at == 0 else 0.6)
+        for half in range(8):
+            fight.add(bar * 4 + half / 2, wood(roots[bar] + 36 + (0, 7, 3, 10)[half % 4], 0.2), 0.4)
+    fight.save("moss_fight", 0.15)
+
+
+def choir():
+    beats, bpm = 40, 60
+    floor = Track(beats, bpm)
+    for bar, note in enumerate([38, 38, 34, 41, 36, 38, 38, 43, 41, 38]):
+        floor.add(bar * 4, pad(note, 5.4), 0.8)
+    floor.save("choir_floor", 0.5, 4.0)
+    parts = {"choir_low": [(0, 50, 4), (4, 53, 4), (8, 46, 4), (12, 48, 4), (16, 48, 3), (19, 50, 5), (24, 50, 4), (28, 55, 4), (32, 53, 4), (36, 50, 4)],
+             "choir_middle": [(2, 57, 3), (6, 60, 2), (8, 58, 4), (14, 57, 2), (16, 55, 4), (22, 57, 2), (24, 62, 4), (30, 58, 2), (32, 57, 4), (38, 57, 2)],
+             "choir_high": [(1, 65, 3), (5, 69, 3), (9, 70, 3), (13, 69, 2), (17, 67, 3), (21, 65, 3), (25, 69, 3), (29, 74, 3), (33, 72, 3), (37, 69, 3)]}
+    for i, (name, notes) in enumerate(parts.items()):
+        track = Track(beats, bpm)
+        for at, note, long in notes:
+            track.add(at, voice(note, long * track.beat, 70 * i), 0.7)
+        track.save(name, 0.55, 4.5)
+
+
+def sylvane():
+    # Three in a bar, so it never quite feels like walking.
+    beats, bpm = 48, 126
+    roots = [38, 38, 36, 36, 34, 34, 33, 33] * 2
+    one = Track(beats, bpm)
+    for bar, note in enumerate(roots):
+        one.add(bar * 3, pad(note, 3.4 * one.beat), 0.8)
+        one.add(bar * 3, drum(50), 1.0)
+        one.add(bar * 3 + 1, drum(78), 0.5)
+        one.add(bar * 3 + 2, drum(78), 0.5)
+        for step in range(6):
+            one.add(bar * 3 + step / 2, pluck(note + 24 + (0, 7, 12, 15, 12, 7)[step], 0.6), 0.45)
+    one.save("sylvane_1", 0.25)
+    two = Track(beats, bpm)
+    for half in (0, 24):
+        for at, note, long in [(0, 62, 3), (3, 65, 3), (6, 64, 3), (9, 60, 3), (12, 62, 2), (14, 65, 4), (18, 61, 3), (21, 57, 3)]:
+            two.add(half + at, voice(note, long * two.beat), 0.6)
+            two.add(half + at, voice(note + 7, long * two.beat, 60), 0.35)
+    two.save("sylvane_2", 0.4, 2.4)
+    three = Track(beats, bpm)
+    for half in (0, 24):
+        for at, note, long in [(0, 74, 2), (2, 77, 1), (3, 81, 3), (6, 79, 2), (8, 76, 1), (9, 72, 3), (12, 77, 2), (14, 74, 1), (15, 70, 3), (18, 73, 3), (21, 76, 3)]:
+            three.add(half + at, voice(note, long * three.beat, 160), 0.7)
+        for beat in range(24):
+            three.add(half + beat, tick(), 0.7)
+    three.save("sylvane_3", 0.35)
+
+
+if __name__ == "__main__":
+    # Name themes on the command line to bake only those.
+    every = [valley, cistern, ondru, mossgrave, choir, sylvane]
+    for theme in every:
+        if len(sys.argv) < 2 or theme.__name__ in sys.argv[1:]:
+            theme()

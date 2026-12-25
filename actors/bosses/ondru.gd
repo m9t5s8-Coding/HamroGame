@@ -77,6 +77,7 @@ func _ready() -> void:
 	facing = PI
 	is_heavy = true
 	is_boss = true
+	phase_marks = PHASES
 	camera_distance = 8.0
 	bar_height = 5.2
 	composure.growth_per_opening = 0.15

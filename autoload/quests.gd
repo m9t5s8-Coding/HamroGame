@@ -41,6 +41,11 @@ func title() -> String:
 	return _all[tracked].title if active.has(tracked) else ""
 
 
+## The region the tracked quest happens in.
+func region() -> StringName:
+	return StringName(_all[tracked].get("region", "dhunvale")) if active.has(tracked) else &""
+
+
 func objective() -> String:
 	if not active.has(tracked):
 		return ""

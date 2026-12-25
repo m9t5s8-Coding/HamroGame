@@ -9,6 +9,8 @@ var team := Hurtbox.Team.PLAYER
 var hit: HitInfo
 
 var _life := 3.0
+## Moths burn; darts do not.
+var _is_moth := false
 var _reflected_now := false
 var _hits := {}
 
@@ -33,6 +35,13 @@ func _ready() -> void:
 	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	glow.albedo_color = Color("ff2e7e")
 	tip.material_override = glow
+
+
+func dress_as_moth() -> void:
+	_is_moth = true
+	_life = 4.0
+	for side: float in [-1.0, 1.0]:
+		Toon.part(self, Toon.sphere(0.32), Color("e9dcf6"), Vector3(0.3 * side, 0.05, 0.05), Vector3(0, 20 * side, 22 * side), Vector3(1, 0.12, 0.75))
 
 
 func reflect(by: Player) -> void:
@@ -63,6 +72,10 @@ func _physics_process(raw_delta: float) -> void:
 		return
 	if team == Hurtbox.Team.PLAYER and ToneField.find_at(from, Tone.Type.GALE):
 		Sfx.play(&"wind", from, -8.0, 1.6)
+		_end()
+		return
+	if _is_moth and team == Hurtbox.Team.PLAYER and ToneField.find_at(from, Tone.Type.EMBER):
+		Sfx.play(&"fire", from, -10.0, 1.6)
 		_end()
 		return
 	global_position = to

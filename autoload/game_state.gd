@@ -5,7 +5,7 @@ extends Node
 signal changed
 signal levelled_up(level: int)
 
-const MAX_LEVEL := 8
+const MAX_LEVEL := 16
 const POINTS_PER_LEVEL := 2
 const CHARM_SLOTS := 2
 const RELIC_SLOTS := 2
@@ -31,6 +31,8 @@ var dust := 0
 var flags: Dictionary[StringName, bool] = {}
 ## Time of day, 0 to 24.
 var hour := 8.0
+## The region last visited, which Continue returns to.
+var region: StringName = &"dhunvale"
 ## Where to appear in the next region.
 var entry: StringName = &"village"
 ## Times Ondru was rung back on this visit. Not saved.
@@ -64,6 +66,7 @@ func reset() -> void:
 	dust = 0
 	flags.clear()
 	hour = 8.0
+	region = &"dhunvale"
 	entry = &"village"
 	rings_back = 0
 	changed.emit()
@@ -230,6 +233,11 @@ func toggle_charm(id: StringName) -> bool:
 	return true
 
 
+## Tide, Volt and Gale from the start. Others are taught.
+func knows_tone(tone: Tone.Type) -> bool:
+	return tone != Tone.Type.EMBER or has_flag(&"tone:ember")
+
+
 # --- Flags ------------------------------------------------------------------
 
 func set_flag(flag: StringName) -> void:
@@ -260,7 +268,7 @@ func count_flags(prefix: String) -> int:
 func to_dict() -> Dictionary:
 	return {"level": level, "xp": xp, "points": points, "attributes": attributes, "items": items,
 			"charms": charms, "relics": relics, "weapon": weapon, "cloak": cloak, "upgrades": upgrades,
-			"talents": talents, "skill_points": skill_points, "chimes": chimes, "dust": dust, "flags": flags, "hour": hour, "entry": entry}
+			"talents": talents, "skill_points": skill_points, "chimes": chimes, "dust": dust, "flags": flags, "hour": hour, "region": region, "entry": entry}
 
 
 func from_dict(data: Dictionary) -> void:
@@ -278,6 +286,9 @@ func from_dict(data: Dictionary) -> void:
 		flags[StringName(id)] = bool(data.flags[id])
 	_load_gear(data)
 	hour = fposmod(float(data.get("hour", 8.0)), 24.0)
+	region = StringName(str(data.get("region", "dhunvale")))
+	if not Region.SCENES.has(region):
+		region = &"dhunvale"
 	entry = StringName(str(data.get("entry", "village")))
 	changed.emit()
 
@@ -292,7 +303,7 @@ func _load_gear(data: Dictionary) -> void:
 		if items.has(StringName(id)) and not is_worn(StringName(id)):
 			wear(StringName(id))
 	for id: String in data.get("upgrades", {}):
-		upgrades[StringName(id)] = clampi(int(data.upgrades[id]), 0, 2)
+		upgrades[StringName(id)] = clampi(int(data.upgrades[id]), 0, Recipes.MAX_PLUS)
 	skill_points = int(data.get("skill_points", level - 1))
 	for id: String in data.get("talents", []):
 		if TalentTree.NODES.has(StringName(id)):

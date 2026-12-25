@@ -22,6 +22,10 @@ static var raining_here := false
 @export var run_clock := true
 
 var rain := 0.0
+## Regions set these: the colour of the haze, how much of it, and how thick it is.
+var haze := Color.WHITE
+var haze_amount := 0.0
+var haze_density := 0.0016
 
 var _sun: DirectionalLight3D
 var _environment: Environment
@@ -109,8 +113,10 @@ func _apply() -> void:
 	_sun.light_energy = lerpf(a[4], b[4], t) * lerpf(1.0, 0.5, rain)
 	_environment.ambient_light_color = (a[5] as Color).lerp(b[5], t)
 	_environment.ambient_light_energy = lerpf(a[6], b[6], t)
-	_environment.fog_light_color = horizon
-	_environment.fog_density = lerpf(0.0016, 0.006, rain)
+	var light := clampf(_sun.light_energy, 0.25, 1.0)
+	_environment.fog_light_color = horizon.lerp(haze * light, haze_amount)
+	_environment.fog_density = lerpf(haze_density, haze_density + 0.0045, rain)
+	_environment.ambient_light_color = _environment.ambient_light_color.lerp(haze, haze_amount * 0.4)
 	if hour > 5.3 and hour < 19.5:
 		var along := (hour - 5.3) / 14.2
 		_sun.rotation = Vector3(-deg_to_rad(12.0 + 48.0 * sin(PI * along)), lerpf(1.9, -1.4, along), 0.0)

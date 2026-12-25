@@ -157,7 +157,8 @@
 				"event": "mira_water",
 				"at": "npc:mira"
 			}
-		]
+		],
+		"next": "listening"
 	},
 	"last_line": {
 		"title": "The Last Line",
@@ -205,6 +206,134 @@
 				"text": "Take the string back to Tam.",
 				"event": "string_back",
 				"at": "npc:tam"
+			}
+		]
+	},
+	"listening": {
+		"title": "The Forest That Listens",
+		"region": "mossgrave",
+		"xp": 0.8,
+		"next": "choir",
+		"steps": [
+			{
+				"text": "Take the barge from the south dock to Mossgrave, and find Speaker Ulle in Kaathu.",
+				"event": "ulle_intro",
+				"at": "npc:ulle"
+			},
+			{
+				"text": "Learn to sing fire from Brakka.",
+				"event": "learn_ember",
+				"at": "npc:brakka"
+			},
+			{
+				"text": "Mosswolves hunt by sound. Clear them from the root road.",
+				"event": "camp:root_road",
+				"at": [
+					0,
+					14
+				]
+			},
+			{
+				"text": "Go west and look at what is there.",
+				"event": "testimony:ruin",
+				"at": [
+					-95,
+					-8
+				]
+			},
+			{
+				"text": "Tell Ulle what you saw.",
+				"event": "ulle_ruin",
+				"at": "npc:ulle"
+			}
+		]
+	},
+	"choir": {
+		"title": "The Rootbound Choir",
+		"region": "mossgrave",
+		"xp": 0.6,
+		"next": "canopy",
+		"steps": [
+			{
+				"text": "Cross the root bridge and go into the white tree.",
+				"event": "enter_choir",
+				"at": [
+					0,
+					10,
+					-48
+				]
+			},
+			{
+				"text": "Let the low voice rest. The gallery is full of sleepers, so go quietly.",
+				"event": "d02:low",
+				"at": [
+					0,
+					10,
+					-48
+				]
+			},
+			{
+				"text": "Let the middle voice rest. The flowers want their phrases back.",
+				"event": "d02:middle",
+				"at": [
+					0,
+					10,
+					-48
+				]
+			},
+			{
+				"text": "Let the high voice rest. Climb to the upper gallery.",
+				"event": "d02:high",
+				"at": [
+					0,
+					10,
+					-48
+				]
+			},
+			{
+				"text": "Release Sylvane.",
+				"event": "sylvane_released",
+				"at": [
+					0,
+					10,
+					-48
+				]
+			}
+		]
+	},
+	"canopy": {
+		"title": "What the Choir Held",
+		"region": "mossgrave",
+		"xp": 0.8,
+		"steps": [
+			{
+				"text": "Go back to Kaathu and tell Ulle.",
+				"event": "ulle_after",
+				"at": "npc:ulle"
+			}
+		]
+	},
+	"colour": {
+		"title": "A Colour Nobody Can Name",
+		"region": "mossgrave",
+		"xp": 0.6,
+		"items": [
+			"dye_ribbon"
+		],
+		"steps": [
+			{
+				"text": "Find three old paintings: west ruin, east road, sinkhole rim.",
+				"event": "painting:*",
+				"count": 3,
+				"at": [
+					-7,
+					-10
+				]
+			},
+			{
+				"text": "Tell Sorrel what is missing from them.",
+				"event": "colour_found",
+				"at": "npc:sorrel"
 			}
 		]
 	}

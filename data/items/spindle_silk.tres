@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://systems/inventory/item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"spindle_silk"
+display_name = "Spindle Silk"
+description = "Combed out of a wolf's coat."
+kind = 0
+strength = 1
+price = 10

@@ -41,7 +41,7 @@ func _wake() -> void:
 	_awake = true
 	for i in roster.size():
 		var angle := TAU * i / roster.size() + 0.4
-		var spot := ValleyShape.ground(global_position.x + cos(angle) * 4.0, global_position.z + sin(angle) * 4.0)
+		var spot := arena.ground_at(global_position + Vector3(cos(angle), 0.0, sin(angle)) * 4.0)
 		foes.append(arena.spawn_enemy(spot + Vector3.UP * 0.3, Arena.ENEMIES[roster[i]]))
 
 

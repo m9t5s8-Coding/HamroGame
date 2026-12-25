@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://systems/inventory/item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"moth_sleeves"
+display_name = "Moth Sleeves"
+description = "Dashing costs 30% less stamina, and you make less noise."
+kind = 3
+perks = Dictionary[StringName, float]({&"dash_saving": 0.3, &"quiet": 0.2})
+strength = 1.14
+price = 0
+tint = Color(0.788, 0.706, 0.878, 1)

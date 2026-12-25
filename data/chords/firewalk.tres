@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ChordData" format=3]
+
+[ext_resource type="Script" path="res://combat/tones/chord_data.gd" id="1"]
+[ext_resource type="Shader" path="res://shaders/ember_field.gdshader" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"firewalk"
+display_name = "Firewalk"
+a = 3
+b = 2
+behaviour = 3
+shader = ExtResource("2")
+radius = 3.6
+duration = 5.0
+interval = 0.6
+multiplier = 0.4
+composure = 12.0
+self_harm = 0.06

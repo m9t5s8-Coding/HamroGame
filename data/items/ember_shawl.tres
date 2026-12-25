@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://systems/inventory/item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"ember_shawl"
+display_name = "Ember Shawl"
+description = "Fires you light burn 40% hotter."
+kind = 3
+perks = Dictionary[StringName, float]({&"burn_power": 0.4})
+strength = 1.2
+price = 340
+tint = Color(0.851, 0.400, 0.235, 1)

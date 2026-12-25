@@ -1,0 +1,19 @@
+{
+	"speaker": "Sheet music",
+	"start": [
+		{
+			"go": "a"
+		}
+	],
+	"nodes": {
+		"a": {
+			"text": "Three staves and a fourth, in pencil, for the conductor. Beside the last bar someone has written: \"Who tells us when to stop?\" And under it, in a neat hand: \"I will.\"",
+			"choices": [
+				{
+					"text": "Remember it.",
+					"do": "event:testimony:rehearsal"
+				}
+			]
+		}
+	}
+}
